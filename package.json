@@ -1,0 +1,105 @@
+{
+  "name": "mini-games",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "smoke": "node scripts/smoke.mjs",
+    "check:voxels": "node scripts/check-blockcraft.mjs",
+    "check:backdrop": "node scripts/check-backdrop.mjs",
+    "server:blockcraft": "node server/blockcraft-server.mjs",
+    "server:pvp": "node server/blockcraft-server.mjs --pvp",
+    "check:pvp": "node scripts/check-pvp.mjs",
+    "check:hub": "node scripts/check-hub.mjs",
+    "check:cloud": "node scripts/check-cloud-worlds.mjs",
+    "check:rocoins": "node scripts/check-rocoins.mjs",
+    "check:extras": "node scripts/check-extras.mjs",
+    "check:newgames": "node scripts/check-newgames.mjs",
+    "check:moregames": "node scripts/check-more-games.mjs",
+    "check:seasons": "node scripts/check-seasons.mjs",
+    "check:admin": "node scripts/check-admin-cli.mjs",
+    "check:otherapp": "node scripts/check-otherapp.mjs",
+    "check:parental": "node scripts/check-parental.mjs",
+    "check:parental-server": "node scripts/check-parental-server.mjs",
+    "check:admin-console": "node scripts/check-admin-console.mjs",
+    "check:host": "node scripts/check-host.mjs",
+    "check:finder": "node scripts/check-finder.mjs",
+    "check:corruption": "node scripts/check-corruption.mjs",
+    "check:corruption-relay": "node scripts/check-corruption-relay.mjs",
+    "check:bc-rules": "node scripts/check-blockcraft-rules.mjs",
+    "check:bc-worlds": "node scripts/check-blockcraft-worlds.mjs",
+    "check:bc-modes": "node scripts/check-blockcraft-modes.mjs",
+    "hub:admin": "node scripts/hub-admin.mjs",
+    "check:nativepad": "node scripts/check-nativepad.mjs",
+    "server:hub": "node hub-server/server.js",
+    "electron": "npm run build && node scripts/bundle-pvp.mjs && electron .",
+    "dist:win": "npm run build && electron-builder --win --publish=never",
+    "release:win": "npm run build && node scripts/bundle-pvp.mjs && electron-builder --win --publish=always"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^13.3.3",
+    "electron-updater": "^6.3.9",
+    "peerjs": "^1.5.5",
+    "qrcode-generator": "^1.4.4",
+    "three": "^0.180.0",
+    "ws": "^8.21.3"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/cli": "^8.5.2",
+    "@capacitor/core": "^8.5.2",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "vite": "^7.1.0"
+  },
+  "build": {
+    "appId": "au.com.feesynergy.mimigames200",
+    "productName": "200 Mimi Games",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "hub-server/server.js",
+      "hub-server/corruptRelay.js",
+      "hub-server/package.json",
+      "hub-server/blockcraft-server.bundle.mjs"
+    ],
+    "asarUnpack": [
+      "hub-server/**",
+      "dist/**",
+      "node_modules/ws/**",
+      "node_modules/@simplewebauthn/**",
+      "node_modules/@hexagon/**",
+      "node_modules/@levischuck/**",
+      "node_modules/@peculiar/**",
+      "node_modules/asn1js/**",
+      "node_modules/pvtsutils/**",
+      "node_modules/pvutils/**",
+      "node_modules/reflect-metadata/**",
+      "node_modules/tslib/**",
+      "node_modules/tsyringe/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "200-Mimi-Games-Setup.${ext}",
+      "createDesktopShortcut": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "asherwin86",
+      "repo": "jack-mimigames-200",
+      "releaseType": "release"
+    }
+  }
+}

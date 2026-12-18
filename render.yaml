@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: mimi-games
+    runtime: static
+    buildCommand: npm run build
+    staticPublishPath: dist
+    # Corruption's sealed copy of the arcade is a frame with no origin of its own, so the game files must be open to any page.
+    headers:
+      - path: /*
+        name: Access-Control-Allow-Origin
+        value: "*"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

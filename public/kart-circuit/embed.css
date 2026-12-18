@@ -1,0 +1,3 @@
+/* Applied only inside the arcade (frame.js adds this stylesheet). Nothing needed
+   right now: the online and friends modes work through the arcade's account
+   server. Kept as the place for arcade-only tweaks to the page. */

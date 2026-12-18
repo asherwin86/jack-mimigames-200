@@ -1,0 +1,699 @@
+100 MIMI GAMES - WHAT'S BEEN ADDED
+==================================
+
+Newest update first. Every update is also in its own file in the "updates"
+folder. Each one is released to the website and the Windows app together
+(the app updates itself the next time you open it).
+
+v1.0.77  -  5 Dec 2026
+Corruption: a real copy of the arcade, live code and a remote control
+---------------------------------------------------------------------
+Corruption now runs an actual second copy of the whole arcade inside itself instead of a drawing of the menu. The copy is sealed: it has its own empty in-memory storage and cannot reach the real arcade, so your saves, scores, account, settings and Rocoins are never touched, and everything in it is gone when you close the game.
+You can play in the copy, or set the clicking tool to Corrupt or Repair. The panel has the corruption level slider, eight effects (colour glitch, scrambled names, wobble, melt, TV static, flip, blackout, tearing bars), spreading corruption, Burst, Corrupt all, Repair all, Crash it (a fake crash screen) and Reboot the copy.
+New: a code box. Type real code and it runs inside the copy while it runs: engine.corruptRandom(5), change the page, or even rewrite the copy's own menu code (menu.render = ...). It comes with ten examples. Rebooting the copy gives a clean arcade again.
+New: remote control. Press Control from another device in the panel to get a 6 letter code and a web address (the Windows app lists this computer's Wi-Fi addresses). Open it on a phone or laptop: it has the same buttons, a live view of the damage and its own code box, so you can mess with the copy from a different screen. Anyone with the code can type code into the copy, but only into the copy, and the code stops working when you stop remote control or close the game.
+The remote needs the server inside the Windows app (Host) or the website's server. The copy needs the website or the Windows app; the Android app may not be able to run it and will say so.
+
+v1.0.76  -  5 Dec 2026
+Corruption now looks exactly like the real menu
+-----------------------------------------------
+The copy of the arcade menu in Corruption is now built from the real menu's own styles and layout instead of an imitation: the rainbow sky with the floating props, the red and blue turning 100 Mimi Games title, the trailer and What's new box, the search box and buttons, the category chips, and a turning tile for every game (all 101, with their real numbers, names, blurbs and tags).
+Everything on the copy can be corrupted: the tiles melt, tilt, scramble their names, flicker colours, get TV static and go black, and the title, buttons and chips scramble as the corruption level rises.
+Fixed: the corruption copy could sit on top of the Play button, so the start screen now always stays in front of it.
+It is still only a copy: its buttons do nothing, and it never reads or changes the real arcade, your scores, your settings or your Rocoins.
+
+v1.0.75  -  5 Dec 2026
+New bonus game: Corruption
+--------------------------
+A 101st game after the 100. It draws a copy of the arcade menu that looks like the real one: the red and blue turning 100 Mimi Games title, the search box and chips, and blue game cards that keep turning, with the real names and blurbs (the first 20 games). A Corruption Panel lets you wreck it.
+The panel has a corruption level slider, and switches for glitch colours, scrambled names, wobble and tilt, melt, TV static, flip upside down, blackout and tearing bars.
+Corruption can spread on its own from tile to tile, at a speed you choose. Buttons: Corrupt one, Burst, Corrupt all, Repair all and Crash it (a fake blue crash screen you click to reboot).
+Click a tile to corrupt it, Shift-click to repair it, or flip the Click does switch to Repair. Space corrupts a random tile, R repairs everything, C hides the panel.
+It is only a copy: nothing it does reaches the real arcade, your scores, your settings or your Rocoins, and nothing is saved when you leave.
+The menu line now reads 100 games + 1 bonus.
+
+v1.0.74  -  29 Nov 2026
+Blockcraft: new world screen, game modes, world types and an inventory
+----------------------------------------------------------------------
+New World now opens a Create New World screen: a world name and seed, then:
+Game mode. Survival: you have ten hearts, no flying, and digging takes time. Blocks you dig go into your inventory (grass gives dirt, stone gives cobblestone) and are used up when you place them. Falls of more than three blocks, running out of air under water and falling into the void hurt you. Creative: every block is free, you can fly, blocks break in one hit and nothing hurts you. Hardcore: survival on Hard with one life. When you die the world is over: you can watch it or delete it.
+Difficulty. Peaceful: no fighters and hearts come back quickly. Easy, Normal and Hard: more and tougher fighters (the same AI fighters as the PvP arena) wander the world. Creative has none.
+World type. Normal as before. Amplified: the same world stretched tall, mountains up to 90 blocks in a 96-block world. Superflat: a flat plain with no trees or caves, good for building. Debug: every block laid out in a grid on a stone slab in the void.
+Inventory. Press E (or the INV button beside the hotbar, or X on a controller). Creative shows every block and tool: click one to put it in the slot you are holding, shift-click for the next free slot, right-click a slot to empty it. Survival shows a 36-slot backpack: click to pick up and put down a stack, right-click for half or one, shift-click to move a stack between the hotbar and backpack. The hotbar is now nine slots and shows how many you carry.
+Also: bedrock is a new block (it cannot be broken in survival). Your worlds remember their mode, difficulty, type, inventory and hearts, and the world list shows them. Worlds made before this update open as creative on Normal, exactly as they were. Q and R now turn the camera on the keyboard (E is the inventory).
+Single-player only for now: Amplified, Superflat and Debug worlds and the newer blocks cannot be hosted for friends or used on a multiplayer server (they cannot see them). Not done yet: the Nether, the End, new textures, crafting and hunger.
+
+v1.0.73  -  28 Nov 2026
+The finder opens the game for you
+---------------------------------
+New: when your search leaves exactly one game, or you type a game's whole name (for example Beat Lanes), the menu shows "Opening ..." and goes into the game after about a second. Keep typing, or press Escape, to stay on the menu (what you typed stays). Press Enter to go in straight away.
+When several games match, nothing opens by itself. Press Enter and it tells you how many match and to type more of the name, or just press the one you want.
+It never opens the 51 Mimi Games link by itself (that switches apps), and choosing a category chip on its own never opens anything. Games blocked by parental controls are never opened. Searches shorter than three letters never open anything.
+
+v1.0.72  -  28 Nov 2026
+Find a game by saying what you want
+-----------------------------------
+New: the search box on the menu is now a game finder. Instead of only matching exact words, type what you feel like playing and the games come back best match first, with a small label saying why each one matched (for example "racing"). Things to try: relaxing, racing, with friends, a quick game, something I can think about, shoot, fly a plane, music, build, like Tetra Drop (finds similar games), something new (games you have not played yet). It copes with typos (tetrs dro finds Tetra Drop) and a full sentence works too (I want something relaxing). When nothing matches, it suggests close names and things to try.
+Surprise me: a new button next to the search box opens a game for you, favouring ones you have not played yet.
+It is free, works offline and needs no account or paid service. It understands a long list of everyday words, not everything: a word it has never heard of just searches the game names and descriptions. Games blocked by parental controls are never shown or opened by it.
+
+v1.0.71  -  21 Nov 2026
+Reach this computer from anywhere
+---------------------------------
+New in the Windows app's Host window (Settings > Host): an "Outside your Wi-Fi" section. It uses Tailscale Funnel, which is free and needs no card. Install Tailscale on this computer (tailscale.com/download), sign in once, then press Turn on. The game page and account server go out at a stable address like https://your-pc.your-tailnet.ts.net/ and the Blockcraft PvP arena at the same name on port 8443. The first time, Tailscale may ask you to allow Funnel for this computer: the Host window shows the link to open. Turn off closes it again.
+Anyone with the address can use the server while this computer and the app are running. Pages opened from that address use this computer's accounts and arena automatically.
+Safer hosting controls: the buttons that stop hosting or change announcing now need a secret that only the app knows, and anything that arrives through a tunnel or proxy is treated as an outsider, so the tunnel cannot be used to switch your hosting off.
+There is also a place in the code for a "home server address": once you tell Claude your stable address it can be made the default for every device (website, Android and TV apps, other computers), which quietly falls back to the website's own servers if this computer is off.
+
+v1.0.70  -  21 Nov 2026
+Host the PvP arena and keep your accounts
+-----------------------------------------
+New in the Windows app's Host window (Settings > Host):
+Blockcraft PvP arena: the app now runs the Blockcraft PvP server on this computer (port 7443), switched on by default, with a Stop / Start button. Inside the app, Blockcraft's "Join PvP Arena" and the public server list use this computer's arena whenever it is running. Phones and tablets on your Wi-Fi that open this computer's address (shown in the Host window) get the arena too.
+Account storage: the account server inside the app can now use the same storage as the website's account server, so every account, Rocoin balance, world and parental rule is the same. Open the old server on Render (its Environment tab), copy UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN and HASH_PEPPER (the pepper must be exactly the same or passwords will not match), and paste them into Host > Account storage. They are saved on this computer only, encrypted with Windows, and never shown again. Once saved, this computer's server is the default for accounts in the app. "Remove the saved storage" undoes it.
+Only run one server on the shared storage at a time: if the website's server is also running, the window warns you, because two servers writing the same storage can overwrite each other's newest accounts.
+The first time, Windows may ask to allow network access: choose Private networks. Devices outside your Wi-Fi cannot reach this computer yet.
+
+v1.0.69  -  21 Nov 2026
+Admin button on the pause screen
+--------------------------------
+New: the pause screen (Escape, or Start on a controller) now has an Admin button next to Resume, Quit to menu and Report a bug. It opens the admin console over the game, so you can press Go crazy, run powers for free, give Rocoins and so on without a keyboard shortcut. The first time on a device it asks for the admin password (which needs a keyboard or an on-screen keyboard); after that it opens straight away until you type lock.
+Crazy mode keeps going after you press Resume. The button is hidden while parental controls are on for that device.
+
+v1.0.68  -  21 Nov 2026
+Go crazy button
+---------------
+New: a "Go crazy" button in the admin console (Settings > Admin, or Shift and the backtick key), and a crazy command. Press it during a game and the console closes and the game goes wild: the colours keep cycling, and every couple of seconds something different happens: the screen spins, wobbles, zooms, flips, shakes or blurs, the game speeds up or slows down for a few seconds, confetti falls, and the camera swings in and out.
+Press the button or type crazy again to stop. It also stops by itself when you leave the game or start another one. It works on the menu too.
+It never strobes (the fastest thing is a slow colour cycle, like the Disco power), and it refuses to run on a device that is set to reduced motion. Like the rest of the admin console it does not open while parental controls are on.
+
+v1.0.67  -  21 Nov 2026
+More admin commands
+-------------------
+The admin console (Settings > Admin, or Shift and the backtick key) has a lot more commands. Type help for the full list. New ones:
+power <id>: run any power for free while you are in a game (powers lists them). random: open a random game. setting <name> on|off: change a display setting (props, music, blacksky, seasonal, nospin, highcontrast, compact); the page reloads to apply it. scores: show your best scores; scores clear <game|all> yes wipes them. backup: download your Rocoins, scores and settings as a file; restore yes loads one back. reports: open the bug report inbox. account: who is signed in; account signout. fullscreen, reload, and reset settings yes.
+Also fixed: pressing Shift on its own on the menu still switches the background props, but it now does that when you let go, and only if you did not press another key, so Shift and backtick no longer flips them by accident.
+
+v1.0.66  -  14 Nov 2026
+Bug report notifications
+------------------------
+New: when someone sends a bug report, you get a notification on the computer. In the Windows app it is a normal Windows pop-up (bottom right) saying who sent it, which game, and the start of what they wrote. Click it to open the inbox. If several arrive together you see the first three and then "and N more". The first time you sign in, one pop-up says how many reports are already waiting instead of showing each old one.
+It checks every minute while the app is open (minimised is fine) and you are signed in as the arcade owner. Only the owner's account can read reports, so other accounts never see this. If you are not signed in, or the app is closed, you are not told until you open it again.
+On the website: open Report a problem > Inbox and press Turn on notifications so the browser allows pop-ups. If notifications are blocked, a message shows at the top of the screen instead.
+Needs your account to be the owner: on Render, in the mimi-arcade-hub service, set HUB_REPORT_ADMINS to your account name (for example jack).
+
+v1.0.65  -  14 Nov 2026
+Admin console
+-------------
+New: an admin panel with commands. Open it from Settings > Admin, or press Shift and the backtick key (the key under Escape) on a keyboard. It asks for the admin password (the same one as the Rocoin tools). Press Escape to close it, and "lock" to lock it again.
+What it does: quick buttons for +100, +1,000, +100,000 Rocoins and infinite Rocoins, and a command line. Type help for the list: give, take and set Rocoins, infinite on or off, games (lists every game and id), play (opens any game by name), home, season (force or switch off the school-holiday colours), info (build, account, device), hub (show, change, reset or test the account server address), refresh (clears the saved copy of the app and reloads), reset coins yes (empties the wallet) and lock. The up arrow brings back earlier commands.
+Not available while parental controls are on for that device, so a child cannot use it to get around them. The password only keeps casual clicking out, it is not real security.
+Plain backtick still opens the Rocoins and powers panel as before.
+
+v1.0.63  -  1 Nov 2026
+Tag Game updated
+----------------
+The Tag Game on the website (the Tag Game tile after the 100 games) is now the newest build. What is new: a Spectate button, so you can watch other people's live games and follow a player or fly around freely; a School map; and online play works again, because the game now connects to the new Tag Game server (the old one had been switched off, so online games could not start).
+It runs on the website only, because the game files are big (about 76 MB on the first visit). In the Windows and Android apps the tile opens the website, as before.
+
+v1.0.59  -  4 Oct 2026
+Parents can turn parental controls off on their own device
+----------------------------------------------------------
+New: in Parental controls, once you have linked your child's account, there is a tick box "Turn the controls off on this device only". Tick it on your own phone or computer and you get no limits, locks or blocked games there, and your own play no longer uses up your child's time. Your child's account stays restricted on their devices, and you can still change their rules from your own account.
+The ON/OFF switch at the top is different: it changes the rules for your child's account. The new tick box only affects the device you are holding, it is never sent to the account, and it stays as you left it when you close and reopen the app. Only a parent's own device can be switched off this way; a child's device cannot.
+
+v1.0.58  -  4 Oct 2026
+Parental controls follow your child
+-----------------------------------
+Parental controls can now live on your child's account, so the rules apply on every phone, tablet, TV or computer they sign in on, instead of only on the one device where you set them up. They are managed from your own (the parent's) account.
+How to set it up: open Settings > Parental controls (parent PIN), set the rules you want, then in "Put these rules on your child's account" sign in to your own account (or make one), type your child's account name and press Send request. Nothing changes on the child's account yet. The child signs in on any device and sees "Parental controls request"; pressing Accept puts the rules on their account. They can also press Not now or No thanks.
+After that: the child's devices pick up the rules as soon as the child signs in, keep a copy (so signing out does not get around them), and the play time adds up across all their devices. When you change a rule from your own account it reaches the child's devices within about a minute. Only the parent's account can change or remove the rules; the child's side cannot. If you remove them from the child's account, the child's devices are let go the next time they check in.
+Also: a pending request can be cancelled, and the rules can be edited while it waits. Being signed in as the parent on a device does not sign that device in as the child.
+Still true: someone who is not signed in, or who uses another browser, private window or device without signing in, is not limited. It is a house rule more than a security system. 51 Mimi Games is a separate site and is not limited.
+Note for the account server: this update also adds new actions to the account server (mimi-arcade-hub), which redeploys by itself after the update is pushed. The new buttons say so if it is not ready yet.
+
+v1.0.57  -  4 Oct 2026
+Parental controls
+-----------------
+New: Settings (the gear on the menu) > Parental controls. The first time it asks you to choose a parent PIN (4 to 8 digits, typed twice); after that it asks for the PIN every time.
+What a parent can set: play time per day (one limit for Monday to Friday, one for Saturday and Sunday: none, 15 minutes up to 4 hours); allowed play hours (for example 7:00 am to 7:30 pm, overnight windows work too); a break reminder every 20 to 60 minutes; blocked games, one at a time or a whole category with one tap; and "Keep inside the arcade", which hides the link to 51 Mimi Games, the Switch button, sign-in, bug reports and the app download.
+How it works: the timer only runs while the arcade is open on screen and someone is playing (it pauses after 5 idle minutes, and two open tabs never count double). It warns at 5 minutes and 1 minute left. When the time is up, or outside the allowed hours, a lock screen covers everything and pauses the game; a parent presses "I am a parent", types the PIN and adds 15 minutes, 30 minutes or an hour. The menu and the pause screen show the time left today. Blocked games are greyed out and cannot be opened, even by typing the address. Five wrong PINs lock the keypad for 5 minutes. The keypad is made of buttons, so it works with a mouse, a finger or a controller.
+The Unity games (Island Kart Rush, Sky Hop Party, Tag Game) follow the same rules and their time is counted too. In the Windows and Android apps they open in a browser that cannot be limited, so they are hidden there while the controls are on.
+Be aware: this is stored in the browser or app on that device. Clearing the site data, a different browser or a private window, or another device is not limited, so it is a house rule rather than a security system. 51 Mimi Games is a separate site and is not limited (keep "Keep inside the arcade" on to stop switching to it). If the PIN is forgotten, the only way back in is to clear the site data, which also clears the limits.
+
+v1.0.56  -  4 Oct 2026
+Sky Hop Party and Tag Game added to the hub
+-------------------------------------------
+Two more Unity games from your TagGame the game folder now have tiles after the 100 built-in games (next to Island Kart Rush and 51 Mimi Games): Sky Hop Party and Tag Game. Each opens on its own page with a Back (Arcade) button and a Fullscreen button, both tucked into the bottom corners and faded until you move the mouse.
+Both are website only (about 51 MB and 76 MB), so the Windows installer and the Android app are built without them; in those apps the tiles open the website. They are not saved for offline use.
+Their online modes use their own servers on Render (sky-hop-server and tag-game-server). A free Render server can take up to about a minute to wake after a quiet spell. Tag Game also signs in to Unity's online services, and it needs its StreamingAssets folder (included).
+New helper: scripts/make-unity-page.mjs builds the page around any Unity WebGL build, so adding another game is: copy its build into unity-builds/<id>/, run the script, add a tile in src/engine/LinkedGames.js.
+The test (npm run check:linked) now checks every Unity game: files present, plain (not compressed), under GitHub's size limit, no secrets in the published config, pages match the template.
+
+v1.0.55  -  4 Oct 2026
+One hub: Island Kart Rush (Unity) and a 51 Mimi Games tile
+----------------------------------------------------------
+Two new tiles at the end of the game list. They sit apart from the 100 built-in games (no scores or challenges): "Island Kart Rush" is the Unity kart racer from your KartGame project, running in the browser on its own page, with a Back button and a Fullscreen button; "51 Mimi Games" opens the sister arcade (in the Windows app it starts your 51 app, as the Switch button does).
+The Unity game is about 58 MB, so it is only on the website. The Windows installer and the Android app are built without it (a new MIMI_APP_BUILD setting), so they stay small; in those apps the Kart Rush tile opens the website in your browser instead. It is not downloaded for offline use either.
+The offline cache was changed to ignore the Unity pages, so visiting one can never replace the arcade's saved home page.
+Not done yet: SkyHopParty and TagGame. They need web builds exported from Unity first (SkyHopParty uses Unity 6000.7.0b2, which is not installed on the E: drive). Island Kart Rush's "Online Race" needs its own server (KartGame/server), which has not been put online.
+
+v1.0.54  -  3 Oct 2026
+Switching between the two arcades now goes fullscreen
+-----------------------------------------------------
+In a browser, pressing Switch now opens the other arcade fullscreen, with no address bar. Browsers only allow fullscreen after a tap, and that tap does not carry across to the new page, so the new page asks straight away and, if the browser says no, shows a small "Tap anywhere for fullscreen" hint and goes fullscreen on your first tap or key press.
+Works in both directions (100 to 51 and 51 to 100). Not used in the Windows app, the Android app or a Home Screen app, which have no bar to hide.
+iPhone Safari has no fullscreen for web pages at all, so there it only helps once the site is added to the Home Screen. 100 Mimi Games now has the same Home Screen settings 51 already had, so it also opens with no Safari bars when added.
+
+v1.0.53  -  3 Oct 2026
+Windows app: the Switch button now opens your 51 Mimi Games app
+---------------------------------------------------------------
+In the Windows desktop app, "Switch to 51 Mimi Games" now starts your copy of the 51 Mimi Games app and closes this one, instead of opening a web page.
+The first time you press it, a normal file picker opens so you can choose where the 51 Mimi Games app is (the .exe). It remembers your choice. Right-click the button any time to choose a different one. If the app has been moved or uninstalled it asks again.
+If 51 Mimi Games is already open, switching just brings that window to the front.
+Only the Windows app does this. The website, the Android app and the Mac and Linux apps still open the 51 Mimi Games website.
+The app never lets a web page choose which program to run: only a file you pick in the system file picker is used.
+
+v1.0.52  -  3 Oct 2026
+Switch to 51 Mimi Games
+-----------------------
+New "Switch to 51 Mimi Games" button on the menu (beside Get the app / Report a bug). It takes you to the sister arcade at https://mimi-games-bvpj.onrender.com/.
+On the website it opens in the same tab, so the browser Back button brings you back to 100 Mimi Games. In the Windows app, the Android app and the installed web app it opens your normal browser instead, because those windows only hold this arcade.
+It needs an internet connection. The button works with the controller cursor too. The Report a bug button was restyled to match the others.
+51 Mimi Games itself was not changed, so it has no button back yet.
+
+v1.0.51  -  27 Sep 2026
+Owner tools for the account server
+----------------------------------
+New command-line tool (scripts/hub-admin.mjs) for the person running the arcade: rename an account (its worlds and Rocoin backup move with it), set a password, and choose which account can read the bug report inbox.
+It only works when a secret HUB_ADMIN_TOKEN (16+ characters) is set on the account server; without it the tools are switched off. Wrong tokens are rate limited.
+The bug report inbox is now given to an account by the tool instead of being tied to the name "owen".
+
+v1.0.50  -  27 Sep 2026
+Bug reports from players
+------------------------
+There is a new "Report a bug" button on the menu (next to Sign in) and on the pause screen inside every game. Anyone can use it, signed in or not.
+Players choose bug, idea or something else, describe what happened, and tick whether to include the game and their device (build, device type, screen size). It is sent to the account server.
+Only the owner account (owen) can read the reports: sign in as owen, open Report a bug, and there is an Inbox tab listing them newest first, with who sent it, the game and the device. Press Done to clear one.
+Protection: at most 5 reports a minute from one place, 2000 characters each, and report text is always shown as plain text.
+This needs the account server to update too (it does that on its own after this release goes out).
+
+v1.0.49  -  26 Sep 2026
+Days-left counter for the school holidays
+-----------------------------------------
+During the school holidays a small tag next to the FPS counter (bottom right, on the menu and inside every game) shows how many days of the holidays are left, for example "Holidays: 9 days left". It counts down each day, says "Holidays: last day!" on the final day, and disappears when the holidays end.
+The "Holiday colours" switch in Settings hides it along with the flashing colours. Add ?season=holidays to the address to preview it on any day.
+
+v1.0.48  -  26 Sep 2026
+Faster school holiday colours
+-----------------------------
+The flashing menu colours during the school holidays now change twice a second instead of once (each colour holds for half a second with a very quick fade). It is deliberately kept under three changes a second, which is the usual limit for safe flashing.
+Everything else is the same: every palette colour, one flat colour at a time, random order each visit, and the "Holiday colours" switch in Settings turns it off.
+
+v1.0.47  -  26 Sep 2026
+Fix: the flashing school holiday colours now build properly
+-----------------------------------------------------------
+The previous update (v1.0.46) had a typo in the "What's new" text that stopped the website and the apps from building, so it never went live. This release fixes that and includes the same change: during the school holidays the menu background flashes through every palette colour, one flat colour at a time, in a random order each visit. The "Holiday colours" switch in Settings turns it off.
+
+v1.0.46  -  26 Sep 2026
+School holiday colours now flash through the whole palette
+----------------------------------------------------------
+During the school holidays the menu background is now one flat colour at a time that flashes through every colour in the arcade's palette (cyan, pink, lime, amber, violet, blue and red), in a new random order each time the menu opens.
+It changes once a second with a quick fade, so it is lively but not a strobe. The "Holiday colours" switch in Settings turns it off, and "Black sky" still overrides it.
+Only the menu changes. Add ?season=holidays to the address to preview it on any day.
+
+v1.0.45  -  26 Sep 2026
+School holiday colours on the menu
+----------------------------------
+During the school holidays the menu's background sky now gets a new random set of colours every time you open it, and a small "School holidays" greeting appears under the title.
+There is a new "Holiday colours" switch in Settings to turn it off (then you get the normal rainbow sky). "Black sky" still overrides it.
+The dates used are the Victorian school holidays for 2026 and 2027 (listed in one file, src/engine/Seasons.js, so they are easy to change or extend). To preview it on any day, add ?season=holidays to the address.
+Only the menu changes. The games themselves look the same.
+
+v1.0.44  -  26 Sep 2026
+Bing Webmaster ownership file
+-----------------------------
+Added the ownership file Bing Webmaster Tools asks for to the website, so the site can be verified there. Nothing changes in the games.
+
+v1.0.43  -  26 Sep 2026
+Google Search Console ownership file
+------------------------------------
+Added the ownership file Google Search Console asks for to the website, as a second way to verify the site. Nothing changes in the games.
+
+v1.0.42  -  26 Sep 2026
+Google Search Console ownership tag
+-----------------------------------
+Added the ownership tag Google Search Console asks for to the website's home page, so the site can be verified and its sitemap submitted to Google. Nothing changes in the games.
+
+v1.0.41  -  26 Sep 2026
+Search engine setup for the website
+-----------------------------------
+The website now has what search engines need to find and list it: a proper page title and description, share previews (picture and text when the link is posted in chats and social apps), a sitemap.xml, a robots.txt, a canonical address, and structured data that lists all 100 games with their descriptions.
+The game list is also written into the page for crawlers that do not run JavaScript, and it is rebuilt automatically from the game list every release.
+No change to how anything plays.
+
+v1.0.40  -  25 Sep 2026
+Rocoin tools in your profile
+----------------------------
+In the account window (the button in the menu) there is a new "Rocoin tools" tick-box. Tick it and a password box appears.
+With the right password you can give yourself any number of Rocoins, or switch on Infinite Rocoins so every power in every game is free. While infinite is on, the coin button shows an infinity sign.
+"Lock again" shuts the tools and turns infinite off; your real balance comes straight back.
+The password is not stored in the game (only a scrambled hash of it), and infinite mode is never copied to your account backup. It is a simple gate for personal use, not real security.
+Also fixes from the last update: Tightrope and Keepie Uppie now give you a moment to get ready, and a few boards and menus are brighter and better placed.
+
+v1.0.39  -  25 Sep 2026
+40 new games - now 100 games in the arcade
+------------------------------------------
+Puzzle (12): Minesweeper, Crate Push (Sokoban, 7 levels), Tower of Hanoi, Peg Solitaire, Knight's Tour, Eight Queens, Water Sort, Pipe Turn, Gem Swap (match-3), Odd Cube, Math Dash, Colour Clash.
+Play the bot or the house (8): Tic-Tac-Toe, Reversi, Five in a Row, Mancala, Dots and Boxes (all get sharper bots as you win), Blackjack, Pig Dice, Slot Machine (hold and respin).
+Action and arcade (10): Star Fighter (side-scrolling shooter), Missile Defence, Turret Defence, Light Cycles, Ghost Hunt, Jetpack Run, Sky Climb, Tightrope, Highway Rush, Numbers Blast.
+Sport and aim (10): Penalty Kicks, Goalkeeper, Home Run Derby, Curling, Plinko, Track Sprint, Keepie Uppie, Ski Jump, Pool Break, Slingshot Smash.
+Every new game has three Rocoin challenges, works with mouse or touch, and the click games work with the controller's cursor. The on-screen pad is set up for the games that need keys.
+Tests: about 360 new rule checks (scripts/check-more-games.mjs) cover the puzzle rules, every bot, the physics and the scoring, plus a real-browser run of all 40.
+
+v1.0.38  -  25 Sep 2026
+10 more new games (51 to 60) - now 60 games
+-------------------------------------------
+Aim and timing games
+- Bubble Pop - pop bubbles as they float up in 45 seconds; small ones pay most, chains
+  build a multiplier, black bombs cost time.
+- Dart Board - fifteen darts at a board with a wobbling sight; time your throw for the bullseye.
+- Reaction Test - wait for green and click: five rounds, your score is the average in
+  milliseconds (lower is better). Jumping the light costs you.
+- Fishing Pond - cast, hook the bite, then click fast to reel in before the fish escapes.
+  Bigger fish fight harder and pay more.
+- Crane Claw - steer the claw over the prizes, drop it, and carry your catch to the chute.
+  Eight tries.
+- Bowling Lane - five frames with strikes and spares; pick your line and time the power bar.
+- Mini Golf - three holes; hold, pull back and let go to putt. Your score is total strokes
+  (lower is better).
+- Archery Range - ten arrows at a distant target with arrow drop and wind.
+- Skee-Ball - roll balls up the ramp into the scoring holes; harder rolls fly further and the
+  100 is at the back.
+Puzzle
+- Bubble Shooter - fire bubbles at the cluster, match three or more to pop them; anything left
+  hanging falls too. New rows keep coming.
+All ten work with mouse or touch and each has its own Rocoin challenges (three targets per game).
+The Android app's TV banner now says "60 games".
+
+v1.0.37  -  25 Sep 2026
+9 more new games (42 to 50) - now 50 games
+------------------------------------------
+Action games
+- Tank Battle - drive a tank around a walled arena and wreck waves of enemy tanks
+  (heavy ones take three hits). Aim with the mouse or the right stick; repair kits
+  drop from some wrecks.
+- Horde Survivor - endless swarms close in; you shoot automatically. Collect gems to
+  level up (more damage, faster fire, extra shots, speed, magnet, health).
+- Rocket Lander - tilt and thrust a rocket onto a small pad: slow, upright and with fuel
+  to spare. Each landing gets a smaller pad and stronger gravity.
+- Slalom Ski - carve down the mountain through the gates; each gate adds time, missed
+  gates and trees cost it.
+- Air Hockey - mouse (or stick) mallet against a bot that gets better with every goal
+  you score. Concede five and you're out.
+Puzzle and strategy games
+- Tetra Drop - falling blocks: rotate, slide and hard-drop them to clear rows.
+- 2048 Merge - slide the board (arrows, WASD or swipe) and merge equal tiles.
+- Parking Panic - squeeze the car into the one free bay against the clock; bumps cost
+  time, each park adds it.
+- Battleship - find and sink five hidden ships in as few shots as you can (lower is better).
+All nine have touch controls where they need them and their own Rocoin challenges.
+
+v1.0.36  -  25 Sep 2026
+10 new games (32 to 41)
+-----------------------
+Puzzle games
+- Memory Match - flip cards two at a time to find the eight pairs. Every wrong pair
+  costs a second. Your score is your time (lower is better).
+- Sliding Puzzle - slide the numbered tiles into order, by clicking or with the arrow
+  keys. Score is your time.
+- Lights Out - pressing a light flips it and its neighbours. Turn them all off,
+  then do it again against the clock (each puzzle adds 5 seconds). Score is puzzles cleared.
+- Colour Flood - flood the board from the corner one colour at a time before the
+  moves run out. Spare moves score bonus points.
+- Connect Four - drop discs and get four in a row before the bot does. Every win
+  makes the next bot sharper; your score is wins in a row.
+Arcade games
+- Invader Grid - shoot marching rows of invaders, dodge their bombs, and hit the
+  bonus saucer. Waves get faster.
+- Pac-Cube - eat every pellet in the maze while three ghosts chase you; big pellets
+  let you eat the ghosts.
+- Flappy Cube - flap through the gaps between the pipes.
+- Gravity Flip - race down a corridor, flipping between floor and ceiling to slip
+  past the blocks.
+- Catch the Stars - slide a basket under falling stars (gold is worth triple) and
+  dodge the bombs.
+All ten work with mouse or touch, have on-screen touch buttons where they need them,
+and each has its own Rocoin challenges (three targets per game).
+
+v1.0.35  -  25 Sep 2026
+Website: a "Get the app" button
+-------------------------------
+- The website's menu now has a green "Get the app" button (it is hidden inside
+  the Windows app, the Android app and installed web apps). It opens a window with:
+    * Download for Windows - the installer
+    * Download APK - the Android app (with a note about allowing "install unknown apps")
+    * Install from the browser - the browser's own install prompt where it has
+      one (Chrome / Edge / Android), or instructions for iPhone/iPad
+  The choice that fits your device is shown first and marked "for this device".
+- The website can now be installed as an app itself and works offline: the first
+  time it is opened it saves the whole arcade, and each new release replaces the
+  saved copy. (Videos are not saved.)
+- The download links always point at the newest release, so they never go stale.
+
+v1.0.34  -  25 Sep 2026
+Blockcraft: virtual mouse for controllers on the start and pause screens
+------------------------------------------------------------------------
+- With a controller, Blockcraft's start screen and pause screen now have the
+  same virtual mouse as the main menu: push the left stick to move the cursor,
+  press A to click. Pick a world, make a new one, change view distance, join a
+  server or the PvP Arena, press Play - all from the controller.
+- The right stick scrolls a panel (like the worlds list or server list) while
+  the cursor is over it.
+- The pause screen no longer blurs and blocks Blockcraft's world and server
+  panels: they stay visible and clickable (mouse too), with the pause card in the
+  middle. While the cursor is out, A clicks under the cursor; put the cursor on
+  Resume, or press Start again, to carry on.
+- On the start screen, pressing A without moving the cursor still starts Play.
+- Start on the start screen no longer opens the pause card.
+
+v1.0.33  -  25 Sep 2026
+Controller: reach "Quit to menu" from the pause screen
+------------------------------------------------------
+- Fixed: with a controller you could pause and resume but not get back to the
+  menu. The pause card (and the results card) now highlight a button; the D-pad or
+  left stick moves the highlight between Resume / Quit to menu (Play again / All
+  games), and A presses the highlighted one. B and Select still jump straight to
+  the second button.
+- A small line under the buttons shows what each controller button does
+  ("A: Resume · B: Quit to menu · D-pad to choose") once a controller is in use.
+- This way it works even if a controller's B button doesn't reach the game.
+
+v1.0.32  -  25 Sep 2026
+Controller Start opens the pause screen (all games)
+---------------------------------------------------
+- Start on a controller now opens the pause screen in every game, including
+  Blockcraft, and presses again to close it. (Kart Circuit keeps its own pause
+  on the same button - checked, it works through the controller bridge.)
+- Start does nothing on the "ready?" card before a game begins and after the
+  results appear, so it can't kick you out by accident.
+- Android app: controllers that send Start as a "Menu" key are handled too.
+
+v1.0.31  -  25 Sep 2026
+Scroll the game list with a controller
+--------------------------------------
+- Fixed: with a controller you could not scroll down the list of games. Now the
+  right stick scrolls it, and so do the D-pad up/down and the two bumpers
+  (LB/RB). Pushing the left-stick cursor to the top or bottom edge of the screen
+  also keeps scrolling that way.
+- Works in the desktop app and the website with a controller too, and in the
+  Android app on the Shield TV.
+
+v1.0.30  -  25 Sep 2026
+Android app: controllers now work (fix for the Shield TV)
+---------------------------------------------------------
+- Fixed the game controller doing nothing in the Android app on the Shield TV.
+  Android's built-in web view doesn't reliably offer the browser's controller
+  support, so the app now reads the controller itself (sticks, triggers, buttons
+  and D-pad) and hands it to the games. Kart Circuit gets it too.
+- The controller's B button no longer closes the app by mistake.
+- Start on a controller now pauses any game (like Escape on a keyboard) - handy
+  on a TV with no keyboard. Kart Circuit and Blockcraft keep their own pause.
+- Still to confirm on the Shield: I could not test this on the device itself.
+
+v1.0.29  -  25 Sep 2026
+Android app (APK) that works offline, with touch controls
+---------------------------------------------------------
+- New: 100-Mimi-Games.apk - the whole arcade bundled inside an Android app, so
+  it runs with no internet. It is attached to each release on GitHub, and a copy
+  goes in the "100 mimi games" folder on the E: drive next to the Windows installer.
+- Landscape and full-screen. It appears in the Android TV launcher as well as
+  on phones and tablets (a controller or TV remote works like on the desktop).
+- On touch screens there is now an on-screen thumb-stick and buttons in the
+  games that need a keyboard (Cube Dodger, Hurdle Runner, Gem Grab, Snake Cube,
+  Frog Hopper, Platform Hop, Lava Floor, Sumo Arena, Marble Maze, Tunnel Run,
+  Orbit Dodge, Maze Escape, Grapple Gap, Arena Fighter), four big lane buttons in
+  Beat Lanes, and a pause button in every game. Tap-and-drag games work by
+  touch as they are. Blockcraft and Kart Circuit keep their own touch controls.
+- Things that need the internet (signing in, cloud worlds, multiplayer, Kart
+  online) still do; everything else works offline.
+
+v1.0.28  -  25 Sep 2026
+New in Orbit Dodge and Blockcraft
+---------------------------------
+- Orbit Dodge: GOLD stars count 3. White CHRONO stars slow the debris rings to
+  about a third for 5 seconds.
+- Blockcraft: seven new blocks - Glowstone (always bright; small pockets deep
+  underground), Ice, Red Wool, Blue Wool, Yellow Wool, Green Wool and
+  Bookshelf.
+- The Blockcraft hotbar now has 18 slots. Slots 12-18 have no number key:
+  click them or scroll the mouse wheel (or use the controller bumpers).
+- The multiplayer server accepts the new blocks. (An old copy of the app that
+  has not updated yet can crash opening a world that contains them - the app
+  updates itself when restarted.)
+
+v1.0.27  -  25 Sep 2026
+Fix: Wrecking Ball crash (plus the v1.0.26 additions)
+-----------------------------------------------------
+- Fixed Wrecking Ball crashing when a TNT block set off its neighbours in the
+  middle of a swing.
+- Includes everything listed under v1.0.26 (Hurdle Runner, Free Throw, Plate
+  Spinner, Grapple Gap, Skeet Range, Arena Fighter).
+
+v1.0.26  -  25 Sep 2026
+(build failed - its changes shipped in v1.0.27)
+-----------------------------------------------
+- This version's automatic build failed on a Wrecking Ball crash, so no
+  installer was made for it. Everything in it is included in v1.0.27.
+  Its changes were:
+- Hurdle Runner: COINS on the track (+10 m each); the high ones need a jump.
+- Free Throw: two makes in a row and the next ball is a gold MONEY BALL
+  (double points, +5 seconds).
+- Plate Spinner: six saves in a row send a CALM pulse through every plate.
+- Grapple Gap: white SLINGSHOT anchors fling you much harder, and a SAFETY NET
+  catches one fall (comes back as you progress).
+- Skeet Range: GOLD clays count 3 and forgive 2 misses; red DECOYS cost 2
+  misses if you shoot them (letting them fall is fine).
+- Arena Fighter: land hits to fill a SUPER meter, then press L (or Y on a pad)
+  for a super strike that mostly punches through a block.
+
+v1.0.25  -  25 Sep 2026
+New in Whack-a-Cube, Fruit Slice, Wrecking Ball, Frog Hopper and Artillery Duel
+-------------------------------------------------------------------------------
+- Whack-a-Cube: white CLOCK cubes add 4 seconds when smashed.
+- Fruit Slice: GOLDEN fruit starts a 6-second frenzy (twice the fruit, twice
+  the points). Pink HEART fruit gives a life back (only appears when you are
+  missing one).
+- Wrecking Ball: red TNT blocks. Knock one loose and it blows up the blocks
+  around it.
+- Frog Hopper: a golden FLY appears on a safe strip when you have lost a life.
+  Catch it to get the life back.
+- Artillery Duel: some targets SLIDE side to side (worth 50% more) after your
+  first few hits. A bullseye earns a spare shell (up to 15).
+
+v1.0.24  -  25 Sep 2026
+New in Beat Lanes, Colour Rush, Lava Floor, Maze Escape and Brick Wall
+----------------------------------------------------------------------
+- Beat Lanes: white STAR notes (every 24th). Hit one for +1 life and 5 seconds
+  of double points. Missing a star costs no life.
+- Colour Rush: big GOLD rounds (every eighth) pay triple and give a bit more
+  time. Every 15 streak wins a life back.
+- Lava Floor: blue COOLANT orbs on the tiles. Grab one and the lava drops
+  1.8 m.
+- Maze Escape: three cyan SHARDS hidden in far rooms. Each takes 4 seconds off.
+- Brick Wall: some bricks drop CAPSULES. Green = wide paddle (12 s), cyan =
+  slow ball (9 s), pink = extra life.
+
+v1.0.23  -  25 Sep 2026
+New in Paddle Rally, Platform Hop, Sumo Arena and Tunnel Run
+------------------------------------------------------------
+- Paddle Rally: a glowing TARGET moves about the far wall. Bounce the ball off
+  it for +2 bonus points; every third hit buys back a lost life. Your score is
+  your best rally plus the bonus.
+- Platform Hop: cyan SPRINGS on every sixth platform fire you about two floors
+  up.
+- Sumo Arena: a huge BOSS rolls in every fifth wave. It is heavy and slow to
+  turn; shoving it off counts as 3.
+- Tunnel Run: fly through the blue ORBS (one in every eighth wall) to slow the
+  tunnel to 70% for 4 seconds.
+
+v1.0.22  -  25 Sep 2026
+New in Block Stacker, Asteroid Blaster, Marble Maze and Simon Cubes
+-------------------------------------------------------------------
+- Block Stacker: three PERFECT drops in a row win some width back (up to the
+  starting width). There is a Streak counter.
+- Asteroid Blaster: glowing rocks now and then. Green = mends one hull point,
+  cyan = 7 seconds of rapid fire. They do not split; worth 150.
+- Marble Maze: four cyan TIME CRYSTALS on the board. Each takes 2 seconds off
+  your clock.
+- Simon Cubes: every fifth round you must play the sequence BACKWARDS
+  (the round announces it).
+
+v1.0.21  -  25 Sep 2026
+New in Cube Dodger, Sky Hoops, Snake Cube and Gem Grab
+------------------------------------------------------
+- Cube Dodger: SHIELD pickups (cyan ring) soak up one crash and shatter the
+  block. STARS add 40 m to your distance.
+- Sky Hoops: every seventh ring is a small GOLDEN ring. Harder to thread, but
+  it counts as 3 rings and adds 5 seconds.
+- Snake Cube: GOLDEN APPLES appear now and then (+3 length, no speed-up, they
+  flicker and vanish after 7 seconds). ROCKS start to appear once you have
+  eaten 4 apples - hit one and you are out.
+- Gem Grab: MAGNET power-up reels in gems for 7 seconds. ICE CRYSTAL freezes
+  every drone for 4 seconds (frozen drones cannot hurt you).
+
+v1.0.20  -  25 Sep 2026
+Kart Circuit: no more sudden last place
+---------------------------------------
+- Fixed your position dropping from 1st to last (24th in the big races) for a
+  few seconds after every lap, and the same jump at the start of a race.
+  Positions now follow how far round the track each racer really is.
+- This also fixes the bots' catch-up speed, which used the same wrong number.
+
+v1.0.19  -  25 Sep 2026
+Kart Circuit: laps count up
+---------------------------
+- A Laps counter in the top bar goes up every lap you finish and never resets.
+  It is Kart Circuit's arcade score.
+- Kart Circuit challenges are now "Complete 8 / 25 / 60 laps".
+- Race wins still show the "RACE WON" message.
+
+v1.0.18  -  24 Sep 2026
+Rocoins, powers and challenges
+------------------------------
+- New currency: Rocoins. The coin button (top bar in every game, and on the
+  menu) shows your balance. Press the ` key (under Esc) in any game to open the
+  Rocoins panel.
+- EARN them by beating challenges: three score targets in every game
+  (easy 5, medium 12, hard 30 coins), three new daily challenges (10 each,
+  reset at midnight) and one-off badges (finish 1/25/100 runs, play 5/15/all
+  games, beat your personal best 5/25 times).
+- SPEND them on powers, by button or by typing a command (slowmo, /heal, help,
+  coins). Each power costs Rocoins and you can only use what you can afford:
+    Slow-mo 15, Wide view 8, Wireframe world 5, Disco colours 4,
+    Retro screen 4, Confetti 3.
+  Blockcraft: Full heal 10 (own PvP world only). Kart Circuit: Turbo boost 12,
+  Free item 6 (offline races only).
+- Powers never change a score, so they cannot be used to fake a challenge.
+- Signed in, your Rocoins are backed up to your account and follow you to
+  other devices (two devices can earn and spend at once and still add up).
+  A different account on the same browser gets its own wallet.
+
+v1.0.17  -  24 Sep 2026
+See which devices you are signed in on
+--------------------------------------
+- Open your account (the button at the top of the menu). There is now a
+  "Signed in on" list: every device with a plain name like "Chrome on
+  Windows" or "Desktop app (Windows)", when it signed in and when it was
+  last used. The one you are on says "This device".
+- Sign any device out, or press "Sign out all other devices". The signed-out
+  device notices the next time it talks to the server and shows the sign-in
+  form again.
+- Up to 10 devices per account; a device not used for 90 days is signed out.
+- Signing in now gives each device its own random key instead of keeping a
+  hash of your password on the device (safer, and it is what makes remote
+  sign-out possible). Existing sign-ins switch over on their own.
+
+v1.0.16  -  24 Sep 2026
+Accounts, cloud worlds and Kart online
+--------------------------------------
+- Sign in (top of the menu) with a name and password - no email needed.
+- Your Blockcraft worlds are saved to your account (up to 8) and appear with a
+  cloud badge on any device you sign in on.
+- Kart Circuit's Play with Friends and Play Online modes work again, through
+  the new account server.
+
+v1.0.15  -  24 Sep 2026
+Newer Kart Circuit
+------------------
+- Kart Circuit updated to the newer version of the game (racers renamed to
+  generic dinos).
+
+v1.0.14  -  24 Sep 2026
+Fix: Kart Circuit in the desktop app
+------------------------------------
+- Fixed the controller and fullscreen being refused inside the desktop app.
+
+v1.0.13  -  24 Sep 2026
+Kart Circuit score
+------------------
+- Kart Circuit counts race wins as its arcade score.
+
+v1.0.12  -  24 Sep 2026
+New game: Kart Circuit (#31)
+----------------------------
+- A 3D arcade kart racer: drift for mini-turbos, grab items and coins, race
+  rivals across 14 tracks and cups, solo or split-screen for up to 4.
+
+v1.0.11  -  20 Sep 2026
+PvP worlds
+----------
+- Tick "PvP mode" when you make a New World and it gets hearts, fighting,
+  loot and AI bots - solo, or hosted for friends.
+- The public PvP arena is now people-only (no bots).
+
+v1.0.10  -  20 Sep 2026
+Loot from bots
+--------------
+- Bots spawn closer and drop loot when killed: armour (each piece takes 10%
+  off hits), golden apples (heal + 2 extra hearts) and, rarely, an enchanted
+  golden apple (+8 extra hearts).
+
+v1.0.9  -  20 Sep 2026
+Smarter bots
+------------
+- Bots start a fair distance away, wander until they find you, and shoot
+  bows from range.
+
+v1.0.8  -  20 Sep 2026
+Choose how many bots
+--------------------
+- A Bots slider (0 to 50) in the Multiplayer panel: each player chooses how
+  many bots fight them.
+
+v1.0.7  -  20 Sep 2026
+Blockcraft bow
+--------------
+- Slot 2 is a bow: hold to draw, release to shoot. Arrows arc and stick in
+  blocks; other players see them fly; in PvP a longer draw hits harder.
+
+v1.0.6  -  20 Sep 2026
+PvP arena AI bots
+-----------------
+- The PvP arena has AI bots with five difficulty levels (Super easy to
+  Extreme), so there is always someone to fight.
+
+v1.0.5  -  20 Sep 2026
+No flying on PvP servers
+------------------------
+- Flying is switched off on PvP servers so fights are fair.
+
+v1.0.4  -  20 Sep 2026
+Settings box
+------------
+- Background props, Music, Black sky, Stop spinning, High contrast and Compact
+  moved into one Settings box (the gear button by the search bar).
+
+v1.0.3  -  20 Sep 2026
+Public server list
+------------------
+- Blockcraft: host a game from the app or the website and it appears in a
+  public list on the website, so anyone can join with one click.
+
+v1.0.2  -  20 Sep 2026
+Shooting stars on the menu
+--------------------------
+- Shooting stars now cross the menu background.
+
+v1.0.1  -  20 Sep 2026
+Fix: app crashed on launch
+--------------------------
+- Fixed the Windows app closing straight after opening (a code-loading
+  mistake in the updater).
+
+v1.0.0  -  20 Sep 2026
+Windows app that updates itself
+-------------------------------
+- The desktop app: an installer (100-Mimi-Games-Setup.exe) with an icon that
+  checks for new versions itself, asks before installing, and only opens one
+  copy at a time.

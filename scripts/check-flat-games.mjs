@@ -723,4 +723,207 @@ function aimAt(g, x, y) {
   check(h.result.ended && h.result.ended.score > best, 'drag-race: shifting too early is slower than shifting right', `${h.result.ended?.score} vs ${best}`);
 }
 
+// ---------- Shooting Gallery ----------
+{
+  const g = await boot('shooting-gallery');
+  g.game.spawnIn = 99;
+  const duck = g.game.rect(0, 0.6, 1.8, 1.1, 0xffc861); duck.userData = { kind: { name: 'duck', pts: 10, color: 0xffc861 }, vx: 0 }; g.game.targets.push(duck);
+  clickAt(g, 0, 0.6);
+  check(g.game.score === 10 && g.game.hits === 1 && g.game.targets.length === 0, 'shooting-gallery: shooting a duck scores 10');
+  const friend = g.game.rect(0, 0.6, 1.6, 1.3, 0xff5f6d); friend.userData = { kind: { name: 'friend', pts: -30, color: 0xff5f6d }, vx: 0 }; g.game.targets.push(friend);
+  g.step(20);
+  clickAt(g, 0, 0.6);
+  check(g.game.score === 0, 'shooting-gallery: shooting a friend takes 30 off, never below zero');
+  clickAt(g, 5, 5);
+  check(g.game.hits === 1, 'shooting-gallery: a miss does nothing');
+}
+
+// ---------- Parry Duel ----------
+{
+  const g = await boot('parry-duel');
+  g.step(80);
+  check(g.game.state === 'telegraph', 'parry-duel: the enemy telegraphs a blow');
+  const keys = [['KeyA'], ['KeyW'], ['KeyD']];
+  g.input.press(...keys[g.game.dir]); g.step(1);
+  check(g.game.parries === 1 && g.game.score === 10 && g.game.lives === 3, 'parry-duel: the right key parries');
+  g.step(80);
+  const wrong = keys[(g.game.dir + 1) % 3];
+  g.input.press(...wrong); g.step(1);
+  check(g.game.lives === 2, 'parry-duel: the wrong key costs a life');
+  g.step(80);
+  g.step(120);
+  check(g.game.lives === 1, 'parry-duel: being too slow costs a life');
+  g.step(80); g.step(120);
+  check(g.result.ended, 'parry-duel: the third hit ends the run');
+  const h = await boot('parry-duel');
+  let n = 0;
+  for (let i = 0; i < 60 * 60 && !h.result.ended && n < 6; i++) { if (h.game.state === 'telegraph') { h.input.press(...keys[h.game.dir]); n++; } h.step(1); }
+  check(h.game.score >= 60 && h.game.round >= 2, 'parry-duel: parrying every blow defeats the first enemy', `score ${h.game.score} round ${h.game.round}`);
+}
+
+// ---------- Wall Hopper ----------
+{
+  const g = await boot('wall-hopper');
+  g.game.spawnIn = 99;
+  g.input.press('Space'); g.step(1);
+  check(g.game.jump > 0, 'wall-hopper: Space starts a jump');
+  g.step(30);
+  check(g.game.side === 1 && g.game.me.position.x > 5, 'wall-hopper: the jump lands on the other wall');
+  const sp = g.game.rect(5.5, -3, 1.2, 1.8, 0xff0000); sp.userData = { s: 1 }; g.game.spikes.push(sp);
+  g.step(1);
+  check(g.result.ended, 'wall-hopper: landing on a spike ends the run');
+  const h = await boot('wall-hopper');
+  h.game.spawnIn = 99;
+  const sp2 = h.game.rect(5.5, -3, 1.2, 1.8, 0xff0000); sp2.userData = { s: 1 }; h.game.spikes.push(sp2);
+  h.step(5);
+  check(!h.result.ended, 'wall-hopper: a spike on the other wall does no harm');
+  const c = h.game.disc(h.game.me.position.x, h.game.me.position.y, 0.5, 0xffc861); h.game.coins.push(c);
+  h.step(1);
+  check(h.game.got === 1, 'wall-hopper: coins are collected');
+}
+
+// ---------- Wire Cut ----------
+{
+  const m = await import('../src/games/wire-cut.js');
+  let valid = true;
+  for (let i = 0; i < 400; i++) {
+    const b = m.makeBomb();
+    const w = b.wires;
+    let want;
+    if (b.rule.startsWith('Cut the first wire that is NOT red')) want = w.findIndex((x) => x !== 0);
+    else if (b.rule.startsWith('Cut the only blue')) want = w.filter((x) => x === 1).length === 1 ? w.indexOf(1) : -1;
+    else if (b.rule.startsWith('Cut the third')) want = 2;
+    else want = w.findIndex((x) => w.filter((y) => y === x).length === 2);
+    if (b.answer !== want || want < 0 || b.answer >= w.length) valid = false;
+  }
+  check(valid, 'wire-cut: every bomb has exactly one right answer for its rule (400 bombs)');
+  const g = await boot('wire-cut');
+  clickAt(g, g.game.wires[g.game.bomb.answer].position.x, 0);
+  check(g.game.defused === 1 && g.game.score >= 100, 'wire-cut: cutting the right wire defuses it');
+  const wrong = g.game.wires.findIndex((w, i) => i !== g.game.bomb.answer);
+  clickAt(g, g.game.wires[wrong].position.x, 0);
+  check(g.game.lives === 2, 'wire-cut: cutting a wrong wire costs a life');
+  g.game.fuse = 0.01; g.step(2);
+  check(g.game.lives === 1, 'wire-cut: running out of time costs a life');
+  g.game.fuse = 0.01; g.step(2);
+  check(g.result.ended, 'wire-cut: the third mistake ends the run');
+}
+
+// ---------- Deep Dive ----------
+{
+  const g = await boot('deep-dive');
+  aimAt(g, 0, 0);
+  g.step(60 * 3);
+  check(!g.result.ended && g.game.dist > 10, 'deep-dive: the submarine travels on and the cave scrolls');
+  const h = await boot('deep-dive');
+  aimAt(h, 0, 8);
+  h.step(60 * 3);
+  check(h.result.ended, 'deep-dive: flying into the cave wall ends the run');
+  const k = await boot('deep-dive');
+  const mine = k.game.disc(-6, 0, 0.6, 0xff0000); mine.userData = { kind: 'mine' }; k.game.items.push(mine);
+  k.step(1);
+  check(k.result.ended, 'deep-dive: a mine ends the run');
+  const j = await boot('deep-dive');
+  j.game.o2 = 50;
+  const bub = j.game.disc(-6, 0, 0.5, 0x00ffff); bub.userData = { kind: 'air' }; j.game.items.push(bub);
+  const tr = j.game.disc(-6, 0, 0.45, 0xffc861); tr.userData = { kind: 'treasure' }; j.game.items.push(tr);
+  j.step(1);
+  check(j.game.o2 > 70 && j.game.treasure === 1, 'deep-dive: bubbles top up the air and treasure is collected');
+}
+
+// ---------- Type Racer ----------
+{
+  const m = await import('../src/games/type-racer.js');
+  check(m.wpm(50, 60) === 10 && m.wpm(0, 60) === 0 && m.wpm(10, 0) === 0, 'type-racer: five characters make a word');
+  const g = await boot('type-racer');
+  const first = g.game.target;
+  for (const ch of first) { if (ch === ' ') g.input.press('Space'); else g.input.press(`Key${ch.toUpperCase()}`); g.step(1); }
+  check(g.game.sentences === 1 && g.game.score === first.length, 'type-racer: typing a whole sentence scores its length');
+  const want = g.game.target[0];
+  const bad = want === 'q' ? 'KeyW' : 'KeyQ';
+  g.input.press(bad); g.step(1);
+  check(g.game.errors === 1 && g.game.pos === 0, 'type-racer: a wrong key counts an error and does not move on');
+  g.step(60 * 61);
+  check(g.result.ended && g.result.ended.score >= 0, 'type-racer: the clock ends the run');
+}
+
+// ---------- Traffic Control ----------
+{
+  const g = await boot('traffic-control');
+  g.game.spawnIn = 99;
+  g.step(1);
+  const h = g.game.rect(-6, 0, 1.7, 1, 0x00ffff); h.userData = { road: 'h', wait: 0, angry: false }; g.game.cars.push(h);
+  const v = g.game.rect(0, 6, 1, 1.7, 0xff00ff); v.userData = { road: 'v', wait: 0, angry: false }; g.game.cars.push(v);
+  g.game.green = 'h'; g.game.clear = 0;
+  g.step(60 * 2);
+  check(v.position.y > 2.5 && v.position.y < 3.5, 'traffic-control: a car waits at the stop line on a red', `y=${v.position.y.toFixed(2)}`);
+  check(h.position.x > -3, 'traffic-control: a car on green drives on');
+  g.game.cars.forEach((c) => g.game.remove(c)); g.game.cars = [];
+  const a = g.game.rect(-0.5, 0, 1.7, 1, 0x00ffff); a.userData = { road: 'h', wait: 0, angry: false }; g.game.cars.push(a);
+  const b = g.game.rect(0, 0.5, 1, 1.7, 0xff00ff); b.userData = { road: 'v', wait: 0, angry: false }; g.game.cars.push(b);
+  g.step(2);
+  check(g.result.ended, 'traffic-control: two cars in the middle crash and end the run');
+  const k = await boot('traffic-control');
+  k.game.spawnIn = 99;
+  const w = k.game.rect(-3, 0, 1.7, 1, 0x00ffff); w.userData = { road: 'h', wait: 0, angry: false }; k.game.cars.push(w);
+  k.game.green = 'v'; k.game.clear = 0;
+  k.step(60 * 30);
+  check(k.game.angry >= 1, 'traffic-control: a car stuck on red for ages gets angry');
+}
+
+// ---------- Quick Draw ----------
+{
+  const m = await import('../src/games/quick-draw.js');
+  check(m.foeTime(1) > m.foeTime(8) && m.foeTime(100) >= 0.2, 'quick-draw: later gunslingers are faster, but never impossible');
+  const g = await boot('quick-draw');
+  g.input.press('Space'); g.step(1);
+  check(g.game.lives === 2, 'quick-draw: firing before the signal loses the duel');
+  const h = await boot('quick-draw');
+  for (let i = 0; i < 60 * 10 && h.game.state !== 'draw'; i++) h.step(1);
+  check(h.game.state === 'draw', 'quick-draw: the signal comes');
+  h.step(3); h.input.press('Space'); h.step(1);
+  check(h.game.wins === 1 && h.game.score >= 100, 'quick-draw: a fast shot wins the duel');
+  const k = await boot('quick-draw');
+  for (let i = 0; i < 60 * 10 && k.game.state !== 'draw'; i++) k.step(1);
+  k.step(60);
+  check(k.game.lives === 2, 'quick-draw: waiting too long loses it');
+}
+
+// ---------- Window Shot ----------
+{
+  const g = await boot('window-shot');
+  g.game.spawnIn = 99;
+  const w = g.game.wins[4];
+  w.userData.figure = null; g.game.open(w); w.userData.figure.userData.bad = true;
+  clickAt(g, w.position.x, w.position.y);
+  check(g.game.shot === 1 && g.game.score === 10 && !w.userData.figure, 'window-shot: shooting a bandit scores');
+  g.game.open(w); w.userData.figure.userData.bad = false;
+  clickAt(g, w.position.x, w.position.y);
+  check(g.game.lives === 4 && g.game.score === 0, 'window-shot: shooting a townsperson costs a life and points');
+  g.game.open(w); w.userData.figure.userData.bad = true; w.userData.life = 0.01;
+  g.step(3);
+  check(g.game.lives === 3, 'window-shot: a bandit who gets away costs a life');
+  g.game.lives = 1; g.game.open(w); w.userData.figure.userData.bad = true; w.userData.life = 0.01; g.step(3);
+  check(g.result.ended, 'window-shot: running out of lives ends the run');
+}
+
+// ---------- Bug Squash ----------
+{
+  const g = await boot('bug-squash');
+  g.game.spawnIn = 99;
+  const b = g.game.disc(5, 3, 0.5, 0x00ff00); b.userData = { big: false, hp: 1, speed: 0 }; g.game.bugs.push(b);
+  clickAt(g, 5, 3);
+  check(g.game.squashed === 1 && g.game.score === 5, 'bug-squash: one click squashes a small bug');
+  const big = g.game.disc(-5, 3, 0.9, 0xaa00ff); big.userData = { big: true, hp: 2, speed: 0 }; g.game.bugs.push(big);
+  clickAt(g, -5, 3);
+  check(g.game.squashed === 1 && big.userData.hp === 1, 'bug-squash: a big bug takes two hits');
+  const eater = g.game.disc(0.5, 0.5, 0.5, 0x00ff00); eater.userData = { big: false, hp: 1, speed: 0 }; g.game.bugs.push(eater);
+  g.step(1);
+  check(g.game.hp === 11, 'bug-squash: a bug at the cake takes a bite');
+  g.game.hp = 1;
+  const last = g.game.disc(0.5, 0.5, 0.5, 0x00ff00); last.userData = { big: false, hp: 1, speed: 0 }; g.game.bugs.push(last);
+  g.step(1);
+  check(g.result.ended, 'bug-squash: when the cake is gone the run ends');
+}
+
 finish('flat games');

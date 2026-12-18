@@ -722,6 +722,56 @@ export const CATALOG = [
     controls: 'Space to launch and to change gear', unit: 's', higherIsBetter: false,
   },
   {
+    id: 'shooting-gallery', n: 141, name: 'Shooting Gallery', tags: ['aim', 'reflex'],
+    blurb: 'Three rows of targets glide past. Ducks, rabbits and stars score. Friends in red do not. Sixty seconds.',
+    controls: 'Click to shoot', unit: 'pts',
+  },
+  {
+    id: 'parry-duel', n: 142, name: 'Parry Duel', tags: ['reflex', 'fight'],
+    blurb: 'The enemy swordsman telegraphs where the next blow lands. Read it, block it, and wear him down.',
+    controls: '← ↑ → (or A W D) to parry', unit: 'pts',
+  },
+  {
+    id: 'wall-hopper', n: 143, name: 'Wall Hopper', tags: ['reflex', 'runner'],
+    blurb: 'Hop from wall to wall while spikes slide down both sides. Coins float in the gap between.',
+    controls: 'Click, Space or ↑ to jump', unit: 'pts',
+  },
+  {
+    id: 'wire-cut', n: 144, name: 'Wire Cut', tags: ['puzzle', 'brain'],
+    blurb: 'A bomb, a ticking clock and a rule printed on the case. Read it carefully and cut exactly the right wire.',
+    controls: 'Click a wire', unit: 'pts',
+  },
+  {
+    id: 'deep-dive', n: 145, name: 'Deep Dive', tags: ['arcade', 'skill'],
+    blurb: 'Take a submarine down a twisting cave. Dodge the mines, grab treasure and bubbles of air before yours runs out.',
+    controls: 'Mouse up and down to steer', unit: 'm',
+  },
+  {
+    id: 'type-racer', n: 146, name: 'Type Racer', tags: ['typing', 'skill'],
+    blurb: 'Type each sentence as quickly and as exactly as you can. Your car races along the bottom as you go.',
+    controls: 'Type the sentence', unit: 'wpm',
+  },
+  {
+    id: 'traffic-control', n: 147, name: 'Traffic Control', tags: ['puzzle', 'reflex'],
+    blurb: 'One crossroads, two roads, one set of lights. Decide who goes and who waits. Crashes end the shift.',
+    controls: 'Click or Space to swap the green light', unit: 'pts',
+  },
+  {
+    id: 'quick-draw', n: 148, name: 'Quick Draw', tags: ['reflex', 'western'],
+    blurb: 'Wait for DRAW, then fire. Each gunslinger is a little faster than the last. Fire too early and you lose.',
+    controls: 'Click or Space', unit: 'pts',
+  },
+  {
+    id: 'window-shot', n: 149, name: 'Window Shot', tags: ['aim', 'reflex'],
+    blurb: 'Bandits and townsfolk pop up in nine windows. Hit the bandits, spare the townsfolk.',
+    controls: 'Click the red figures', unit: 'pts',
+  },
+  {
+    id: 'bug-squash', n: 150, name: 'Bug Squash', tags: ['arcade', 'reflex'],
+    blurb: 'Bugs are marching on your birthday cake. Squash them before they take a bite.',
+    controls: 'Click the bugs', unit: 'pts',
+  },
+  {
     id: 'corruption', n: 201, name: 'Corruption', tags: ['sandbox', 'glitch'],
     blurb: 'A bonus game: a copy of the arcade menu and a corruption panel to wreck it with. Glitch it, scramble it, melt it, crash it. It is only a copy, so the real arcade is never touched.',
     controls: 'Click a tile to corrupt it (Shift-click repairs) · use the panel on the right · C hides it · Space corrupts a random tile',

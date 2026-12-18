@@ -772,6 +772,106 @@ export const CATALOG = [
     controls: 'Click the bugs', unit: 'pts',
   },
   {
+    id: 'pixel-art', n: 151, name: 'Pixel Art', tags: ['sandbox', 'creative'],
+    blurb: 'A sixteen by sixteen canvas and a box of colours. Draw whatever you like. Nothing is scored.',
+    controls: 'Click or drag to paint · C clears', unit: 'pixels', sandbox: true,
+  },
+  {
+    id: 'fireworks', n: 152, name: 'Fireworks', tags: ['sandbox', 'creative'],
+    blurb: 'Light the sky. Click to fire a shell that bursts where you aim, in rounds, rings or hearts. Hold Space for a finale.',
+    controls: 'Click to fire · 1 2 3 change the shape · Space for a finale', unit: 'bursts', sandbox: true,
+  },
+  {
+    id: 'music-pad', n: 153, name: 'Music Pad', tags: ['sandbox', 'music'],
+    blurb: 'Switch squares on to make a looping tune. Every combination sounds good.',
+    controls: 'Click squares · ↑ / ↓ speed · C clears', unit: 'notes', sandbox: true,
+  },
+  {
+    id: 'gravity-sandbox', n: 154, name: 'Gravity Sandbox', tags: ['sandbox', 'physics'],
+    blurb: 'Drop balls and play with gravity. Tilt it any way, or switch it off and watch them float.',
+    controls: 'Click to drop · arrows tilt gravity · Space for zero gravity · C clears', unit: 'balls', sandbox: true,
+  },
+  {
+    id: 'fidget-spinner', n: 155, name: 'Fidget Spinner', tags: ['sandbox', 'casual'],
+    blurb: 'Drag round the spinner to spin it up, then watch it slow to a stop. Count the turns.',
+    controls: 'Drag round the spinner', unit: 'turns', sandbox: true,
+  },
+  {
+    id: 'bubble-wrap', n: 156, name: 'Bubble Wrap', tags: ['casual', 'reflex'],
+    blurb: 'Pop the whole sheet, then pop the next. Drag across the bubbles to get lots at once.',
+    controls: 'Click or drag', unit: 'pts',
+  },
+  {
+    id: 'light-painter', n: 157, name: 'Light Painter', tags: ['sandbox', 'creative'],
+    blurb: 'Paint with glowing colours that slowly fade. Turn on the mirrors for kaleidoscope patterns.',
+    controls: 'Hold and drag · M mirrors · C clears', unit: 'mirrors', sandbox: true,
+  },
+  {
+    id: 'steady-hand', n: 158, name: 'Steady Hand', tags: ['skill', 'precision'],
+    blurb: 'Guide the cursor along a narrow track from the green circle to the red one. Touch the edge and you pay a time penalty.',
+    controls: 'Click the green circle, then follow the track', unit: 's', higherIsBetter: false,
+  },
+  {
+    id: 'trivia-time', n: 159, name: 'Trivia Time', tags: ['brain', 'quiz'],
+    blurb: 'Ten questions on everything from planets to pianos. Four answers each, and quicker answers earn more.',
+    controls: 'Click an answer or press 1-4', unit: 'pts',
+  },
+  {
+    id: 'dot-compare', n: 160, name: 'Dot Compare', tags: ['brain', 'reflex'],
+    blurb: 'Two clouds of dots. Which has more? There is no time to count, and the gap gets smaller as you go.',
+    controls: 'Click a side or press ← / →', unit: 'pts',
+  },
+  {
+    id: 'checkers-mini', n: 161, name: 'Checkers', tags: ['board', 'strategy'],
+    blurb: 'Classic draughts against the computer. Jump whenever you can, get a piece to the far row to crown it, and beat a computer that looks four moves ahead.',
+    controls: 'Click a piece, then a green square', unit: 'pts',
+  },
+  {
+    id: 'snakes-ladders', n: 162, name: 'Snakes and Ladders', tags: ['board', 'luck'],
+    blurb: 'Race the computer to square one hundred. Ladders lift you, snakes drop you, and the dice decide the rest.',
+    controls: 'Click ROLL or press Space', unit: 'pts',
+  },
+  {
+    id: 'word-search', n: 163, name: 'Word Search', tags: ['word', 'puzzle'],
+    blurb: 'Five words are hidden in the letters, across, down, diagonal or backwards. Find them all, then do it again with new ones.',
+    controls: 'Click the first letter, then the last', unit: 'pts',
+  },
+  {
+    id: 'nonogram', n: 164, name: 'Nonogram', tags: ['puzzle', 'brain'],
+    blurb: 'A picture hides in the grid. The numbers say how many squares in a row to fill, in order. Work out which.',
+    controls: 'Click to fill, again to cross, again to clear', unit: 'pts',
+  },
+  {
+    id: 'scale-balance', n: 165, name: 'Scale Balance', tags: ['puzzle', 'maths'],
+    blurb: 'A weight sits on one pan. Pick the right weights for the other pan until the scale balances exactly.',
+    controls: 'Click the weights', unit: 'pts',
+  },
+  {
+    id: 'rush-hour', n: 166, name: 'Rush Hour', tags: ['puzzle', 'logic'],
+    blurb: 'A car park jam. Slide the cars forwards and back to clear a path for the red one to the exit.',
+    controls: 'Click a car, then where it should go · or use the arrow keys', unit: 'pts',
+  },
+  {
+    id: 'ice-slide', n: 167, name: 'Ice Slide', tags: ['puzzle', 'logic'],
+    blurb: 'You cannot stop on the ice until you hit something. Plan your slides to land exactly on the star.',
+    controls: 'Arrow keys or WASD · or click the side you want', unit: 'pts',
+  },
+  {
+    id: 'number-memory', n: 168, name: 'Number Memory', tags: ['brain', 'memory'],
+    blurb: 'A row of digits flashes up and vanishes. Type them back. Each time you get it right it grows by one.',
+    controls: 'Type the digits · Enter to check', unit: 'pts',
+  },
+  {
+    id: 'lock-picker', n: 169, name: 'Lock Picker', tags: ['skill', 'timing'],
+    blurb: 'Five pins, one white marker going round. Click when it is over the green gap. The gaps get narrower on every lock.',
+    controls: 'Click or Space', unit: 'pts',
+  },
+  {
+    id: 'shape-sorter', n: 170, name: 'Shape Sorter', tags: ['reflex', 'sorting'],
+    blurb: 'Circles, squares and diamonds fall. Send each one to the bin with its shape before it lands.',
+    controls: '← / A circle · ↓ / S square · → / D diamond', unit: 'pts',
+  },
+  {
     id: 'corruption', n: 201, name: 'Corruption', tags: ['sandbox', 'glitch'],
     blurb: 'A bonus game: a copy of the arcade menu and a corruption panel to wreck it with. Glitch it, scramble it, melt it, crash it. It is only a copy, so the real arcade is never touched.',
     controls: 'Click a tile to corrupt it (Shift-click repairs) · use the panel on the right · C hides it · Space corrupts a random tile',

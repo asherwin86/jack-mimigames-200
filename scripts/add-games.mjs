@@ -13,7 +13,8 @@
  *   some-game | Some Game | tag1,tag2 | One-sentence blurb. | Controls text | unit | 10,25,40 [| low]
  *
  * Each module is written to src/games/, each meta line becomes a catalogue entry (numbered after the last game, before
- * the Corruption bonus) and a set of challenge goals. `low` marks a game where a smaller number is better.
+ * the Corruption bonus) and a set of challenge goals. Flags after the goals: `low` marks a game where a smaller number is
+ * better, `sandbox` an open-ended game with no score (its goals are minutes played).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,14 +51,14 @@ let entries = '';
 let goals = '';
 for (const line of meta) {
   const f = line.split('|').map((s) => s.trim());
-  const [id, name, tags, blurb, controls, unit, g, flag] = f;
+  const [id, name, tags, blurb, controls, unit, g, ...flags] = f;
   if (existing.has(id)) throw new Error(`${id} is already in the catalogue`);
   const gs = g.split(',').map(Number);
   if (gs.length !== 3 || gs.some((v) => !Number.isFinite(v))) throw new Error(`${id}: goals must be three numbers`);
   n += 1;
   const q = (s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
   entries += `  {\n    id: '${id}', n: ${n}, name: ${q(name)}, tags: [${tags.split(',').map((t) => q(t.trim())).join(', ')}],\n`
-    + `    blurb: ${q(blurb)},\n    controls: ${q(controls)}, unit: ${q(unit)}${flag === 'low' ? ', higherIsBetter: false' : ''},\n  },\n`;
+    + `    blurb: ${q(blurb)},\n    controls: ${q(controls)}, unit: ${q(unit)}${flags.includes('low') ? ', higherIsBetter: false' : ''}${flags.includes('sandbox') ? ', sandbox: true' : ''},\n  },\n`;
   goals += `  ${q(id)}: [${gs.join(', ')}],\n`;
 }
 

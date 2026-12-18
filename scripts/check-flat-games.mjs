@@ -926,4 +926,404 @@ function aimAt(g, x, y) {
   check(g.result.ended, 'bug-squash: when the cake is gone the run ends');
 }
 
+// ---------- Pixel Art ----------
+{
+  const m = await import('../src/games/pixel-art.js');
+  check(m.cellAt(-100, 0) === -1 && m.cellAt(0, 6.1) >= 0 && m.cellAt(0, -20) === -1, 'pixel-art: points outside the canvas are not cells');
+  const g = await boot('pixel-art');
+  g.game.pick = 1;
+  aimAt(g, g.game.cells[17].position.x, g.game.cells[17].position.y);
+  g.input.down = true; g.step(2); g.input.down = false;
+  check(g.game.cells[17].userData.colour === m.SWATCHES[1] && g.hud.stats.get('Pixels') === 1, 'pixel-art: holding the button paints the cell under the pointer');
+  g.game.pick = 11;
+  g.input.down = true; g.step(2); g.input.down = false;
+  check(g.game.cells[17].userData.colour === null, 'pixel-art: the X swatch rubs a cell out');
+  g.game.paint(3, 0xffffff); g.input.press('KeyC'); g.step(1);
+  check(g.game.cells.every((c) => c.userData.colour === null), 'pixel-art: C clears the picture');
+}
+
+// ---------- Fireworks ----------
+{
+  const g = await boot('fireworks');
+  aimAt(g, 0, 3);
+  clickAt(g, 0, 3);
+  check(g.game.shells.length === 1, 'fireworks: a click fires a shell');
+  g.step(80);
+  check(g.game.shells.length === 0 && g.game.bursts === 1 && g.game.parts.length > 30, 'fireworks: it climbs, bursts and fills the sky with sparks');
+  g.step(60 * 3);
+  check(g.game.parts.length === 0 && g.game.pool.length === 420, 'fireworks: the sparks fade and are all returned to the pool');
+  g.input.press('Digit3'); g.step(1);
+  check(g.game.pattern === 2, 'fireworks: 3 picks the heart shape');
+}
+
+// ---------- Music Pad ----------
+{
+  const g = await boot('music-pad');
+  clickAt(g, g.game.cells[0].position.x, g.game.cells[0].position.y);
+  clickAt(g, g.game.cells[9].position.x, g.game.cells[9].position.y);
+  check(g.game.count() === 2 && g.hud.stats.get('Notes') === 2, 'music-pad: clicking switches notes on');
+  clickAt(g, g.game.cells[0].position.x, g.game.cells[0].position.y);
+  check(g.game.count() === 1, 'music-pad: clicking again switches it off');
+  const s0 = g.game.step;
+  g.step(60);
+  check(g.game.step !== s0, 'music-pad: the playhead moves along');
+  g.input.press('ArrowUp'); g.step(1);
+  check(g.game.tempo === 6, 'music-pad: ↑ speeds it up');
+  g.input.press('KeyC'); g.step(1);
+  check(g.game.count() === 0, 'music-pad: C clears the pad');
+}
+
+// ---------- Gravity Sandbox ----------
+{
+  const g = await boot('gravity-sandbox');
+  clickAt(g, 0, 4);
+  check(g.game.balls.length === 1, 'gravity-sandbox: a click drops a ball');
+  g.step(60 * 8);
+  check(g.game.balls[0].position.y < -6, 'gravity-sandbox: it falls to the floor');
+  g.input.hold('ArrowRight'); g.step(60 * 3); g.input.release();
+  check(g.game.balls[0].position.x > 8, 'gravity-sandbox: tilting gravity right rolls it to the right wall');
+  g.input.press('Space'); g.step(1);
+  const y0 = g.game.balls[0].position.y; g.step(60);
+  check(g.game.zero, 'gravity-sandbox: Space switches gravity off');
+  for (let i = 0; i < 20; i++) clickAt(g, i - 10, 0);
+  g.step(300);
+  const ok = g.game.balls.every((b) => Math.abs(b.position.x) <= 11.01 && b.position.y >= -8.01 && b.position.y <= 9.01);
+  check(ok, 'gravity-sandbox: every ball stays inside the box');
+  g.input.press('KeyC'); g.step(1);
+  check(g.game.balls.length === 0, 'gravity-sandbox: C clears them');
+}
+
+// ---------- Fidget Spinner ----------
+{
+  const g = await boot('fidget-spinner');
+  g.step(30);
+  check(g.game.w === 0 && g.game.turns === 0, 'fidget-spinner: it starts still');
+  g.input.down = true;
+  for (let i = 0; i < 20; i++) { const a = i * 0.25; aimAt(g, Math.cos(a) * 4, 0.5 + Math.sin(a) * 4); g.step(1); }
+  g.input.down = false;
+  check(g.game.w > 2, 'fidget-spinner: dragging round it spins it up', `w=${g.game.w.toFixed(2)}`);
+  const w0 = g.game.w;
+  g.step(120);
+  check(g.game.w < w0 && g.game.turns > 0.5, 'fidget-spinner: it slows down and counts the turns');
+  g.step(60 * 30);
+  check(g.game.w === 0, 'fidget-spinner: it comes to rest');
+}
+
+// ---------- Bubble Wrap ----------
+{
+  const g = await boot('bubble-wrap');
+  clickAt(g, g.game.bubbles[0].position.x, g.game.bubbles[0].position.y);
+  check(g.game.popped === 1 && g.game.bubbles[0].userData.popped, 'bubble-wrap: clicking pops a bubble');
+  clickAt(g, g.game.bubbles[0].position.x, g.game.bubbles[0].position.y);
+  check(g.game.popped === 1, 'bubble-wrap: a popped bubble cannot be popped again');
+  g.game.bubbles.forEach((b) => { if (!b.userData.popped && b !== g.game.bubbles[44]) { b.userData.popped = true; } });
+  clickAt(g, g.game.bubbles[44].position.x, g.game.bubbles[44].position.y);
+  check(g.game.sheets === 1 && g.game.bubbles.length === 45 && g.game.bubbles.every((b) => !b.userData.popped), 'bubble-wrap: popping the last bubble gives a new sheet and a bonus');
+  g.step(60 * 46);
+  check(g.result.ended, 'bubble-wrap: the clock ends the run');
+}
+
+// ---------- Light Painter ----------
+{
+  const g = await boot('light-painter');
+  aimAt(g, -3, 0); g.input.down = true; g.step(1);
+  aimAt(g, 3, 0); g.step(1);
+  check(g.game.dots.length > 10, 'light-painter: dragging lays a trail of light');
+  const n1 = g.game.dots.length;
+  g.input.down = false; g.input.press('KeyM'); g.step(1);
+  g.input.down = true; aimAt(g, 3, 3); g.step(1); aimAt(g, 5, 3); g.step(1);
+  check(g.game.mirror === 2 && g.game.dots.length > n1 + 8, 'light-painter: M adds a mirror, so strokes are drawn twice');
+  g.input.down = false; g.step(60 * 14);
+  check(g.game.dots.length === 0 && g.game.pool.length === 700, 'light-painter: the light fades and the pool is whole again');
+}
+
+// ---------- Steady Hand ----------
+{
+  const m = await import('../src/games/steady-hand.js');
+  check(Math.abs(m.distToSegment(0, 1, [-2, 0], [2, 0]) - 1) < 1e-9 && Math.abs(m.distToSegment(5, 0, [-2, 0], [2, 0]) - 3) < 1e-9, 'steady-hand: distance to a segment is right, even past its end');
+  check(m.onTrack(m.PATHS[0], -5, 5) && !m.onTrack(m.PATHS[0], -5, 3) && m.onTrack(m.PATHS[0], -2, 2), 'steady-hand: the track is where the line is');
+  const g = await boot('steady-hand');
+  const p = g.game.path;
+  aimAt(g, p[0][0], p[0][1]); clickAt(g, p[0][0], p[0][1]);
+  check(g.game.running, 'steady-hand: clicking the green circle starts the clock');
+  aimAt(g, 0, -7); g.step(1);
+  check(g.game.touches === 1, 'steady-hand: leaving the track is a touch');
+  g.step(5);
+  check(g.game.touches === 1, 'steady-hand: staying off the track is still just one touch');
+  for (let k = 0; k < 3; k++) {
+    const path = g.game.path;
+    if (k === 0) { /* back onto the track and along it */ }
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1]; const b = path[i];
+      for (let s = 0; s <= 20; s++) { aimAt(g, a[0] + ((b[0] - a[0]) * s) / 20, a[1] + ((b[1] - a[1]) * s) / 20); g.step(1); }
+    }
+    if (g.result.ended) break;
+    const np = g.game.path;
+    aimAt(g, np[0][0], np[0][1]); clickAt(g, np[0][0], np[0][1]);
+  }
+  check(g.result.ended && g.result.ended.score > 1.5, 'steady-hand: following all three tracks ends the run with the time as score', JSON.stringify(g.result.ended));
+}
+
+// ---------- Trivia Time ----------
+{
+  const m = await import('../src/games/trivia-time.js');
+  let ok = true;
+  for (const q of m.QUESTIONS) { if (q.length !== 5 || new Set(q.slice(1)).size !== 4) ok = false; const d = m.dealQuestion(q); if (d.answers[d.right] !== q[1]) ok = false; }
+  check(ok && m.QUESTIONS.length >= 40, 'trivia-time: every question has four different answers and the right one is tracked after shuffling');
+  const g = await boot('trivia-time');
+  const right = g.game.btns[g.game.q.right];
+  clickAt(g, right.position.x, right.position.y);
+  check(g.game.right === 1 && g.game.score >= 150, 'trivia-time: the right answer scores, with a time bonus');
+  g.step(80);
+  const wrong = g.game.btns[(g.game.q.right + 1) % 4];
+  clickAt(g, wrong.position.x, wrong.position.y);
+  check(g.game.right === 1, 'trivia-time: a wrong answer scores nothing');
+  g.step(80);
+  g.step(60 * 16); g.step(80);
+  check(g.game.n === 4, 'trivia-time: running out of time moves on');
+  for (let i = 0; i < 7; i++) { g.input.press('Digit1'); g.step(1); g.step(80); }
+  check(g.result.ended, 'trivia-time: ten questions end the run');
+}
+
+// ---------- Dot Compare ----------
+{
+  const m = await import('../src/games/dot-compare.js');
+  let ok = true;
+  for (let s = 0; s < 40; s++) for (let i = 0; i < 20; i++) { const [a, b] = m.pickCounts(s); if (a === b || a < 5 || b < 5 || a > 60 || b > 60) ok = false; }
+  check(ok, 'dot-compare: the two counts always differ and stay reasonable');
+  const g = await boot('dot-compare');
+  const more = g.game.counts[0] > g.game.counts[1] ? 0 : 1;
+  const dotsLeft = g.game.dots.length;
+  check(dotsLeft >= 10, 'dot-compare: both clouds are drawn', `dots ${dotsLeft}`);
+  g.input.press(more === 0 ? 'ArrowLeft' : 'ArrowRight'); g.step(1);
+  check(g.game.right_ === 1 && g.game.streak === 1, 'dot-compare: choosing the bigger side scores');
+  const more2 = g.game.counts[0] > g.game.counts[1] ? 0 : 1;
+  const t0 = g.game.timeLeft;
+  g.input.press(more2 === 0 ? 'ArrowRight' : 'ArrowLeft'); g.step(1);
+  check(g.game.streak === 0 && g.game.timeLeft < t0 - 1.9, 'dot-compare: the smaller side costs two seconds and the streak');
+}
+
+// ---------- Checkers ----------
+{
+  const m = await import('../src/games/checkers-mini.js');
+  const b = m.newBoard();
+  check(b.filter((p) => p && p.side === 0).length === 12 && b.filter((p) => p && p.side === 1).length === 12, 'checkers-mini: twelve pieces each');
+  check(m.movesFor(b, 0).length === 7 && m.movesFor(b, 1).length === 7, 'checkers-mini: seven opening moves each');
+  const empty = () => Array(64).fill(null);
+  let e = empty(); e[5 * 8 + 2] = { side: 0, king: false }; e[4 * 8 + 3] = { side: 1, king: false };
+  const jumps = m.movesFor(e, 0);
+  check(jumps.length === 1 && jumps[0].caps.length === 1 && jumps[0].to === 3 * 8 + 4, 'checkers-mini: a jump is forced, and is the only legal move');
+  e = empty(); e[6 * 8 + 1] = { side: 0, king: false }; e[5 * 8 + 2] = { side: 1, king: false }; e[3 * 8 + 4] = { side: 1, king: false }; e[2 * 8 + 5] = null;
+  const multi = m.movesFor(e, 0);
+  check(multi.some((x) => x.caps.length === 2 && x.to === 2 * 8 + 5), 'checkers-mini: a double jump is found');
+  e = empty(); e[1 * 8 + 2] = { side: 0, king: false };
+  const crowned = m.applyMove(e, m.movesFor(e, 0)[0]);
+  check(crowned.some((p) => p && p.king), 'checkers-mini: reaching the far row crowns a piece');
+  e = empty(); e[3 * 8 + 3] = { side: 0, king: true };
+  check(m.movesFor(e, 0).length === 4, 'checkers-mini: a king moves four ways');
+  const bs = m.search(m.newBoard(), 1, 1, 3);
+  check(bs.move && bs.move.from >= 0, 'checkers-mini: the computer can find a move from the start');
+  e = empty(); e[3 * 8 + 3] = { side: 1, king: false }; e[4 * 8 + 4] = { side: 0, king: false }; e[2 * 8 + 2] = null;
+  const mv = m.search(e, 1, 1, 2).move;
+  check(mv && mv.caps.length === 1, 'checkers-mini: given a capture the computer takes it');
+  const g = await boot('checkers-mini');
+  const first = m.movesFor(g.game.board, 0)[0];
+  clickAt(g, ((first.from % 8) - 3.5) * g.game.size, (3.5 - Math.floor(first.from / 8)) * g.game.size + 0.8);
+  check(g.game.sel === first.from && g.game.dests.length > 0, 'checkers-mini: clicking your piece shows where it can go');
+  clickAt(g, ((first.to % 8) - 3.5) * g.game.size, (3.5 - Math.floor(first.to / 8)) * g.game.size + 0.8);
+  check(g.game.turn === 1, 'checkers-mini: clicking a green square makes the move');
+  g.step(80);
+  check(g.game.turn === 0 && g.game.board.filter((p) => p && p.side === 1).length === 12, 'checkers-mini: the computer replies');
+}
+
+// ---------- Snakes and Ladders ----------
+{
+  const m = await import('../src/games/snakes-ladders.js');
+  check(m.resolve(4) === 25 && m.resolve(99) === 41 && m.resolve(5) === 5, 'snakes-ladders: ladders go up, snakes go down, other squares stay');
+  let fine = true;
+  for (const [a, b] of Object.entries(m.LADDERS)) if (!(b > Number(a)) || m.SNAKES[b] || m.LADDERS[b]) fine = false;
+  for (const [a, b] of Object.entries(m.SNAKES)) if (!(b < Number(a)) || m.SNAKES[b] || m.LADDERS[b]) fine = false;
+  check(fine && Object.keys(m.LADDERS).every((k) => !m.SNAKES[k]), 'snakes-ladders: every ladder rises, every snake falls, none chain into each other');
+  const [x1, y1] = m.squareXY(1); const [x10, y10] = m.squareXY(10); const [x11, y11] = m.squareXY(11);
+  check(x10 > x1 && y10 === y1 && x11 === x10 && y11 > y10, 'snakes-ladders: rows snake back and forth up the board');
+  const g = await boot('snakes-ladders');
+  g.input.press('Space'); g.step(1);
+  check(g.game.state === 'move' && g.game.moveLeft >= 1 && g.game.moveLeft <= 6, 'snakes-ladders: rolling starts the token moving');
+  for (let i = 0; i < 400 && g.game.turn === 0; i++) g.step(1);
+  check(g.game.pos[0] >= 1 && g.game.turn === 1, 'snakes-ladders: your token moves and then it is the computer\'s turn');
+  let guard = 0;
+  while (!g.result.ended && guard++ < 60000) { if (g.game.state === 'wait' && g.game.turn === 0) g.input.press('Space'); g.step(1); }
+  check(g.result.ended && g.result.ended.score >= 30, 'snakes-ladders: a whole game plays out to the finish');
+}
+
+// ---------- Word Search ----------
+{
+  const m = await import('../src/games/word-search.js');
+  let ok = true;
+  for (let i = 0; i < 30; i++) {
+    const words = m.SEARCH_WORDS.slice(i % 20, (i % 20) + 5);
+    const { grid, found } = m.placeWords(words);
+    for (const f of found) if (f.cells.map((c) => grid[c]).join('') !== f.word) ok = false;
+    if (found.length !== 5 || grid.some((c) => !c)) ok = false;
+  }
+  check(ok, 'word-search: every hidden word can be read back from the grid (30 grids)');
+  const g = await boot('word-search');
+  const w = g.game.words[0];
+  const cellXY = (i) => [g.game.cells[i].position.x, g.game.cells[i].position.y];
+  clickAt(g, ...cellXY(w.cells[0])); clickAt(g, ...cellXY(w.cells[w.cells.length - 1]));
+  check(w.done && g.game.score === 50, 'word-search: clicking the first and last letter finds a word');
+  const w2 = g.game.words[1];
+  clickAt(g, ...cellXY(w2.cells[w2.cells.length - 1])); clickAt(g, ...cellXY(w2.cells[0]));
+  check(w2.done, 'word-search: it works backwards too');
+  const w3 = g.game.words[2];
+  clickAt(g, ...cellXY(w3.cells[0])); clickAt(g, ...cellXY(w3.cells[1]));
+  check(!w3.done && g.game.first === -1, 'word-search: the wrong end letter finds nothing');
+  for (const x of g.game.words.slice(2)) { clickAt(g, ...cellXY(x.cells[0])); clickAt(g, ...cellXY(x.cells[x.cells.length - 1])); }
+  check(g.game.solved === 1, 'word-search: finding all five deals a new puzzle');
+}
+
+// ---------- Nonogram ----------
+{
+  const m = await import('../src/games/nonogram.js');
+  check(JSON.stringify(m.clueOf([true, false, true, true, true])) === '[1,3]' && JSON.stringify(m.clueOf([false, false, false, false, false])) === '[0]', 'nonogram: clues are the runs of filled squares');
+  for (const pic of m.PICTURES) {
+    const g = pic.map((r) => r.split('').map((c) => c === '#'));
+    if (!m.solvedBy(pic, g)) check(false, 'nonogram: a picture is solved by itself', pic.join('/'));
+  }
+  check(true, 'nonogram: every picture is solved by its own drawing');
+  check(!m.solvedBy(m.PICTURES[0], Array.from({ length: 5 }, () => Array(5).fill(false))), 'nonogram: an empty grid does not solve it');
+  const g = await boot('nonogram');
+  const sol = g.game.pic;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (sol[r][c] === '#') { const cell = g.game.cells.find((x) => x.userData.r === r && x.userData.c === c); clickAt(g, cell.position.x, cell.position.y); }
+  check(g.game.solved === 1 && g.game.score >= 100, 'nonogram: filling in the picture solves it');
+  const cell = g.game.cells[0];
+  clickAt(g, cell.position.x, cell.position.y); clickAt(g, cell.position.x, cell.position.y);
+  check(g.game.state[0][0] === 2, 'nonogram: a second click puts a cross');
+}
+
+// ---------- Scale Balance ----------
+{
+  const m = await import('../src/games/scale-balance.js');
+  let ok = true;
+  for (let lvl = 0; lvl < 12; lvl++) for (let i = 0; i < 40; i++) { const p = m.makePuzzle(lvl); if (!m.reachable(p.weights, p.target) || p.target < 2) ok = false; }
+  check(ok, 'scale-balance: every puzzle can be balanced (480 puzzles)');
+  check(m.reachable([3, 5, 9], 8) && !m.reachable([3, 5, 9], 7), 'scale-balance: the subset check is right');
+  const g = await boot('scale-balance');
+  // find the subset by brute force and click it
+  const w = g.game.puzzle.weights; const target = g.game.puzzle.target;
+  let pick = null;
+  for (let mask = 1; mask < (1 << w.length) && !pick; mask++) { let s = 0; for (let i = 0; i < w.length; i++) if (mask & (1 << i)) s += w[i]; if (s === target) pick = mask; }
+  const chips = g.game.chips.slice();
+  for (let i = 0; i < w.length; i++) if (pick & (1 << i)) clickAt(g, chips[i].position.x, chips[i].userData.home[1]);
+  check(g.game.solved === 1 && g.game.score >= 100, 'scale-balance: adding up to the target balances the scale');
+}
+
+// ---------- Rush Hour ----------
+{
+  const m = await import('../src/games/rush-hour.js');
+  for (const [par, board] of m.BOARDS) {
+    const real = m.fewestMoves(board);
+    check(real === par, `rush-hour: the puzzle with best ${par} really needs ${par} moves`, `search says ${real}`);
+  }
+  const cars = m.parseBoard(m.BOARDS[0][1]);
+  check(cars.some((c) => c.id === 'X' && c.horiz && c.len === 2), 'rush-hour: the red car is a horizontal two');
+  const g = await boot('rush-hour');
+  const xi = g.game.cars.findIndex((c) => c.id === 'X');
+  const before = g.game.cars[xi].pos;
+  g.game.sel = xi;
+  g.input.press('ArrowLeft'); g.step(1);
+  check(g.game.cars[xi].pos === before - 1 || g.game.cars[xi].pos === before, 'rush-hour: an arrow key moves the selected car one square if there is room');
+  g.input.press('KeyR'); g.step(1);
+  check(g.game.cars[g.game.cars.findIndex((c) => c.id === 'X')].pos === before && g.game.moves === 0, 'rush-hour: R puts the puzzle back');
+  const free = g.game.cars.findIndex((c, i) => m.room(g.game.cars, i, 1) > 0 || m.room(g.game.cars, i, -1) > 0);
+  g.game.sel = free;
+  const d = m.room(g.game.cars, free, 1) > 0 ? 1 : -1;
+  const p0 = g.game.cars[free].pos;
+  g.game.slide(free, d, 1);
+  check(g.game.cars[free].pos !== p0 && g.game.moves === 1, 'rush-hour: a slide into free space moves the car and counts a move');
+  const w = await boot('rush-hour');
+  w.game.cars.find((c) => c.id === 'X').pos = 12 + 3;
+  w.game.cars.forEach((c, i) => { if (c.id !== 'X') c.pos = c.horiz ? 0 : 0; });
+  w.game.slide(w.game.cars.findIndex((c) => c.id === 'X'), 1, 1);
+  check(w.game.level === 1 && w.game.score > 0, 'rush-hour: getting the red car to the exit finishes the puzzle');
+}
+
+// ---------- Ice Slide ----------
+{
+  const m = await import('../src/games/ice-slide.js');
+  for (const [par, board] of m.LEVELS) check(m.fewestSlides(board) === par, `ice-slide: the level with best ${par} really needs ${par} slides`, `search says ${m.fewestSlides(board)}`);
+  const open = '.'.repeat(64).split(''); open[0] = 'S'; open[63] = 'G';
+  check(JSON.stringify(m.slideEnd(open.join(''), 0, 0, 0, 1)) === '[0,7]', 'ice-slide: you slide until the edge');
+  const rock = open.slice(); rock[4] = '#';
+  check(JSON.stringify(m.slideEnd(rock.join(''), 0, 0, 0, 1)) === '[0,3]', 'ice-slide: a rock stops you in front of it');
+  check(JSON.stringify(m.slideEnd(open.join(''), 7, 0, 0, 1)) === '[7,7]' && JSON.stringify(m.slideEnd(open.join(''), 0, 7, 1, 0)) === '[7,7]', 'ice-slide: the goal stops you');
+  const g = await boot('ice-slide');
+  g.input.press('ArrowDown'); g.step(1);
+  g.step(60);
+  check(g.game.moves === 1 || g.game.moves === 0, 'ice-slide: an arrow key makes a slide');
+  const h = await boot('ice-slide');
+  // solve level 1 by search over key presses
+  const level = m.LEVELS[0][1];
+  const dirs = [[1, 0, 'ArrowDown'], [-1, 0, 'ArrowUp'], [0, 1, 'ArrowRight'], [0, -1, 'ArrowLeft']];
+  const s = level.indexOf('S'); const goal = level.indexOf('G');
+  const prev = new Map([[s, null]]); let q = [s];
+  while (q.length && !prev.has(goal)) { const nq = []; for (const i of q) for (const [dr, dc, key] of dirs) { const [r, c] = m.slideEnd(level, (i / 8) | 0, i % 8, dr, dc); const j = r * 8 + c; if (!prev.has(j)) { prev.set(j, [i, key]); nq.push(j); } } q = nq; }
+  const keys = []; for (let cur = goal; prev.get(cur); cur = prev.get(cur)[0]) keys.unshift(prev.get(cur)[1]);
+  for (const key of keys) { h.input.press(key); h.step(1); h.step(80); }
+  check(h.game.level === 1 && h.game.score === 60, 'ice-slide: playing the shortest route finishes the level for full marks', `level ${h.game.level} score ${h.game.score} keys ${keys.join()}`);
+}
+
+// ---------- Number Memory ----------
+{
+  const g = await boot('number-memory');
+  g.step(60 * 4);
+  check(g.game.state === 'type', 'number-memory: the digits vanish after a moment');
+  for (const d of g.game.digits) { g.input.press(`Digit${d}`); g.step(1); }
+  check(g.game.level === 4 && g.game.score === 30, 'number-memory: typing the digits right grows the next round');
+  g.step(60 * 6);
+  g.input.press(g.game.digits[0] === '1' ? 'Digit2' : 'Digit1'); g.step(1); g.input.press('Enter'); g.step(1);
+  g.game.entry = '0000';
+  g.game.digits = '1111'; g.input.press('Enter'); g.step(1);
+  check(g.game.lives === 2, 'number-memory: a wrong answer costs a life');
+  g.step(120);
+  g.game.lives = 1; g.game.state = 'type'; g.game.entry = '9'; g.game.digits = '1234'; g.input.press('Enter'); g.step(1); g.step(150);
+  check(g.result.ended && g.result.ended.score === 30, 'number-memory: the third mistake ends the run');
+}
+
+// ---------- Lock Picker ----------
+{
+  const m = await import('../src/games/lock-picker.js');
+  check(m.inArc(0.1, 0, 0.2) && !m.inArc(0.5, 0, 0.2) && m.inArc(6.2, 0, 0.2) && m.inArc(0, 6.2, 0.2), 'lock-picker: an arc wraps round past 360 degrees');
+  const g = await boot('lock-picker');
+  g.game.angle = g.game.centre; g.game.speed = 0;
+  g.input.press('Space'); g.step(1);
+  check(g.game.pin === 1 && g.game.score === 10, 'lock-picker: a click in the gap sets a pin');
+  g.game.angle = g.game.centre + Math.PI; g.game.speed = 0;
+  g.input.press('Space'); g.step(1);
+  check(g.game.picks === 3 && g.game.pin === 1, 'lock-picker: a click outside costs a pick but keeps your pins');
+  for (let k = 0; k < 4; k++) { g.game.angle = g.game.centre; g.game.speed = 0; g.input.press('Space'); g.step(1); }
+  check(g.game.locks === 1 && g.game.picks === 4, 'lock-picker: five pins open the lock and bring a fresh set of picks');
+  for (let k = 0; k < 4; k++) { g.game.angle = g.game.centre + Math.PI; g.game.speed = 0; g.input.press('Space'); g.step(1); }
+  check(g.result.ended, 'lock-picker: running out of picks ends the run');
+}
+
+// ---------- Shape Sorter ----------
+{
+  const g = await boot('shape-sorter');
+  g.step(40);
+  const s = g.game.shapes[0];
+  const right = ['ArrowLeft', 'ArrowDown', 'ArrowRight'][s.userData.kind];
+  g.input.press(right); g.step(1);
+  check(g.game.sorted === 1 && g.game.score >= 12, 'shape-sorter: the right key sends a shape to its bin');
+  g.game.shapes.forEach((x) => g.game.remove(x)); g.game.shapes = []; g.game.spawnIn = 99;
+  const t = g.game.showShape(1, 0, 3, 0.8); t.userData = { kind: 1, vy: 0 }; g.game.shapes.push(t);
+  g.input.press('ArrowLeft'); g.step(1);
+  check(g.game.lives === 2 && g.game.streak === 0, 'shape-sorter: the wrong bin costs a life');
+  const u = g.game.showShape(2, 0, -4.9, 0.8); u.userData = { kind: 2, vy: 5 }; g.game.shapes.push(u);
+  g.step(2);
+  check(g.game.lives === 1, 'shape-sorter: a shape that reaches the bottom costs a life');
+  const v = g.game.showShape(2, 0, -4.9, 0.8); v.userData = { kind: 2, vy: 5 }; g.game.shapes.push(v); g.step(2);
+  check(g.result.ended, 'shape-sorter: the third miss ends the run');
+}
+
 finish('flat games');

@@ -922,6 +922,56 @@ export const CATALOG = [
     controls: 'Click or Space', unit: 'pts',
   },
   {
+    id: 'pizza-slicer', n: 181, name: 'Pizza Slicer', tags: ['skill', 'precision'],
+    blurb: 'Drag a knife straight across the pizza to cut it in two. The closer to half and half, the more points you score.',
+    controls: 'Press, drag across, let go', unit: 'pts',
+  },
+  {
+    id: 'colour-guess', n: 182, name: 'Colour Match', tags: ['creative', 'eye'],
+    blurb: 'A colour is shown. Mix red, green and blue with three sliders until yours matches it as closely as you can.',
+    controls: 'Drag the sliders · CHECK', unit: 'pts',
+  },
+  {
+    id: 'metronome-tap', n: 183, name: 'Metronome Tap', tags: ['rhythm', 'timing'],
+    blurb: 'Four beats play, then the sound stops. Keep the beat going yourself and tap exactly where each of the next eight would be.',
+    controls: 'Click or Space', unit: 'pts',
+  },
+  {
+    id: 'treasure-hunt', n: 184, name: 'Treasure Hunt', tags: ['puzzle', 'strategy'],
+    blurb: 'Three treasures are buried in the sand. Every dig tells you how far the nearest one is. Find them all in fourteen digs.',
+    controls: 'Click a square', unit: 'pts',
+  },
+  {
+    id: 'number-line', n: 185, name: 'Number Line', tags: ['brain', 'maths'],
+    blurb: 'A number appears. Click where it should go on a line that runs from nothing up to a bigger number. No counting.',
+    controls: 'Click the line', unit: 'pts',
+  },
+  {
+    id: 'dot-to-dot', n: 186, name: 'Dot to Dot', tags: ['creative', 'puzzle'],
+    blurb: 'Join the dots in number order and a picture takes shape: a star, a house and a heart. A wrong dot costs you two seconds.',
+    controls: 'Click the next number', unit: 'pts',
+  },
+  {
+    id: 'burger-stack', n: 187, name: 'Burger Stack', tags: ['speed', 'kitchen'],
+    blurb: 'The order shows what goes in the burger, in order. Pile it up from the bottom bun and serve it before the clock runs out.',
+    controls: 'Click ingredients · SERVE', unit: 'pts',
+  },
+  {
+    id: 'angle-guess', n: 188, name: 'Angle Guess', tags: ['brain', 'maths'],
+    blurb: 'Two lines meet at a point. How wide is the gap between them in degrees? Slide your guess to match.',
+    controls: 'Drag the slider · CHECK', unit: 'pts',
+  },
+  {
+    id: 'night-watch', n: 189, name: 'Night Watch', tags: ['action', 'spooky'],
+    blurb: 'Ghosts are creeping towards your house in the dark. Shine your torch on them and they fade away. Do not let five get in.',
+    controls: 'Mouse', unit: 'pts',
+  },
+  {
+    id: 'rail-switch', n: 190, name: 'Rail Switch', tags: ['action', 'logic'],
+    blurb: 'Red trains for the red station, blue trains for the blue. Flip the points at the fork to send each one the right way.',
+    controls: 'Click or ← →', unit: 'pts',
+  },
+  {
     id: 'corruption', n: 201, name: 'Corruption', tags: ['sandbox', 'glitch'],
     blurb: 'A bonus game: a copy of the arcade menu and a corruption panel to wreck it with. Glitch it, scramble it, melt it, crash it. It is only a copy, so the real arcade is never touched.',
     controls: 'Click a tile to corrupt it (Shift-click repairs) · use the panel on the right · C hides it · Space corrupts a random tile',

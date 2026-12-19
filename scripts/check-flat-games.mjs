@@ -1563,4 +1563,194 @@ function aimAt(g, x, y) {
   check(h.game.level === 1 && h.game.score === 60, 'knife-throw: the last knife clears the level and gives a bonus');
 }
 
+// ---------- Pizza Slicer ----------
+{
+  const m = await import('../src/games/pizza-slicer.js');
+  let ok = true;
+  for (let a = 0; a < 6.3; a += 0.3) { const s = m.shareOf(1, 2, 3, [1 - Math.cos(a) * 9, 2 - Math.sin(a) * 9], [1 + Math.cos(a) * 9, 2 + Math.sin(a) * 9]); if (Math.abs(s - 0.5) > 1e-9) ok = false; }
+  check(ok, 'pizza-slicer: a cut through the middle is half and half at any angle');
+  const s1 = m.shareOf(0, 0, 1, [0.5, -5], [0.5, 5]);
+  check(Math.abs(s1 - 0.8045) < 0.001 && Math.abs(m.shareOf(0, 0, 1, [0.5, 5], [0.5, -5]) - 0.1955) < 0.001, 'pizza-slicer: a cut half a radius off centre leaves 19.55% on one side and 80.45% on the other');
+  check(m.shareOf(0, 0, 1, [5, -5], [5, 5]) === 0 || m.shareOf(0, 0, 1, [5, -5], [5, 5]) === 1, 'pizza-slicer: a line that misses the pizza cuts nothing');
+  check(m.cutScore(0.5) === 100 && m.cutScore(0.45) === 70 && m.cutScore(0) === 0, 'pizza-slicer: scoring');
+  const g = await boot('pizza-slicer');
+  aimAt(g, -9, 0.8); g.input.down = true; g.step(1);
+  aimAt(g, 9, 0.8); g.step(1);
+  g.input.down = false; g.step(1);
+  check(g.game.score >= 97, 'pizza-slicer: dragging through the middle of the pizza scores nearly full marks', `score ${g.game.score}`);
+  g.step(120);
+  check(g.game.round === 1, 'pizza-slicer: the next pizza comes after a short pause');
+}
+
+// ---------- Colour Match ----------
+{
+  const m = await import('../src/games/colour-guess.js');
+  check(m.colourScore([10, 20, 30], [10, 20, 30]) === 100 && m.colourScore([0, 0, 0], [255, 255, 255]) === 0, 'colour-guess: same colour 100, black vs white 0');
+  check(m.colourScore([100, 100, 100], [110, 100, 100]) > 90 && m.colourScore([100, 100, 100], [160, 100, 100]) < 90, 'colour-guess: closer is better');
+  const g = await boot('colour-guess');
+  g.game.vals = [...g.game.target]; g.game.refresh();
+  g.input.press('Enter'); g.step(1);
+  check(g.game.score === 100, 'colour-guess: an exact mix scores 100');
+  g.step(120);
+  check(g.game.round === 1 && g.game.vals.join() === '128,128,128', 'colour-guess: the next colour starts with the sliders in the middle');
+  aimAt(g, 6, 3.6); g.input.down = true; g.step(1); aimAt(g, 10, 3.6); g.step(1); g.input.down = false; g.step(1);
+  check(g.game.vals[0] === 255 && g.game.vals[1] === 128, 'colour-guess: dragging the red slider sets red');
+  aimAt(g, 6, 1.0); g.input.down = true; g.step(1); aimAt(g, 2, 1.0); g.step(1); g.input.down = false;
+  check(g.game.vals[1] === 0, 'colour-guess: dragging the green slider to the left sets zero');
+}
+
+// ---------- Metronome Tap ----------
+{
+  const m = await import('../src/games/metronome-tap.js');
+  check(m.tapScore(0) === 20 && m.tapScore(0.1) === 10 && m.tapScore(0.3) === 0 && m.tapScore(-0.1) === 10, 'metronome-tap: scoring is symmetrical and runs out at 200 ms');
+  const g = await boot('metronome-tap');
+  // tap on every player beat as exactly as a frame allows
+  let taps = 0;
+  for (let f = 0; f < 60 * 20 && g.game.round === 0; f++) {
+    const k = Math.round((g.game.rt + 1 / 120 - g.game.t0) / g.game.period);
+    const ideal = g.game.t0 + k * g.game.period;
+    if (k >= 4 && k < 12 && !g.game.used.has(k) && g.game.rt + 1 / 60 >= ideal) { g.input.press('Space'); taps++; }
+    g.step(1);
+  }
+  check(taps === 8 && g.game.score >= 8 * 17, 'metronome-tap: perfectly timed taps on all eight beats score nearly full marks', `taps ${taps} score ${g.game.score}`);
+  check(g.game.round === 1, 'metronome-tap: the next tempo starts');
+  const h = await boot('metronome-tap');
+  h.input.press('Space'); h.step(1);
+  check(h.game.score === 0, 'metronome-tap: a tap during the listening beats scores nothing');
+  for (let i = 0; i < 3; i++) { h.game.rt = 100; h.step(1); }
+  check(h.result.ended, 'metronome-tap: three rounds end the run');
+}
+
+// ---------- Treasure Hunt ----------
+{
+  const m = await import('../src/games/treasure-hunt.js');
+  check(m.cheb(0, 63) === 7 && m.cheb(9, 18) === 1 && m.cheb(5, 5) === 0 && m.nearestDist(0, [63, 2]) === 2, 'treasure-hunt: distance is in king moves');
+  const g = await boot('treasure-hunt');
+  check(g.game.treasures.length === 3 && new Set(g.game.treasures).size === 3, 'treasure-hunt: three different squares hold treasure');
+  const c = (i) => g.game.cells[i];
+  const miss = [...Array(64).keys()].find((i) => !g.game.treasures.includes(i));
+  clickAt(g, c(miss).position.x, c(miss).position.y);
+  check(g.game.digs === 13 && g.game.found === 0, 'treasure-hunt: digging an empty square uses a dig and shows a distance');
+  clickAt(g, c(miss).position.x, c(miss).position.y);
+  check(g.game.digs === 13, 'treasure-hunt: you cannot dig the same square twice');
+  for (const tr of g.game.treasures) clickAt(g, c(tr).position.x, c(tr).position.y);
+  check(g.result.ended && g.result.ended.score === 300 + 10 * 10, 'treasure-hunt: finding all three finishes it, with a bonus for spare digs', JSON.stringify(g.result.ended));
+  const h = await boot('treasure-hunt');
+  const empties = [...Array(64).keys()].filter((i) => !h.game.treasures.includes(i)).slice(0, 14);
+  for (const i of empties) clickAt(h, h.game.cells[i].position.x, h.game.cells[i].position.y);
+  check(h.result.ended && h.result.ended.score === 0, 'treasure-hunt: running out of digs ends it');
+}
+
+// ---------- Number Line ----------
+{
+  const m = await import('../src/games/number-line.js');
+  check(m.lineScore(50, 50, 100) === 100 && m.lineScore(70, 50, 100) === 0 && m.lineScore(60, 50, 100) === 50, 'number-line: scoring');
+  check(m.valueAt(-9, 100) === 0 && m.valueAt(9, 100) === 100 && m.valueAt(0, 1000) === 500 && m.valueAt(-50, 100) === 0, 'number-line: positions map to numbers and clamp');
+  check(Math.abs(m.xAt(m.valueAt(3.3, 1000), 1000) - 3.3) < 0.02, 'number-line: positions and numbers round-trip');
+  const g = await boot('number-line');
+  clickAt(g, m.xAt(g.game.target, g.game.max), 0);
+  check(g.game.score >= 98, 'number-line: clicking right on the number scores full marks', `score ${g.game.score}`);
+  g.step(120);
+  check(g.game.round === 1, 'number-line: it moves to the next number');
+  for (let i = 1; i < 8; i++) { clickAt(g, m.xAt(g.game.target, g.game.max), 0); g.step(120); }
+  check(g.result.ended && g.result.ended.score >= 780, 'number-line: eight perfect rounds', JSON.stringify(g.result.ended));
+}
+
+// ---------- Dot to Dot ----------
+{
+  const m = await import('../src/games/dot-to-dot.js');
+  for (const [k, f] of m.PICTURES.entries()) {
+    const pts = f();
+    let minD = 99; for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) minD = Math.min(minD, Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]));
+    check(pts.length >= 10 && minD >= 1.4 && pts.every(([x, y]) => Math.abs(x) <= 10 && y >= -7.5 && y <= 7), `dot-to-dot: picture ${k + 1} has ${pts.length} separate dots inside the board (closest ${minD.toFixed(2)})`);
+  }
+  const g = await boot('dot-to-dot');
+  const d = g.game.dots;
+  clickAt(g, d[3].position.x, d[3].position.y);
+  check(g.game.next === 0 && g.game.t >= 2, 'dot-to-dot: the wrong dot costs two seconds and does nothing');
+  for (let i = 0; i < d.length; i++) clickAt(g, d[i].position.x, d[i].position.y);
+  check(g.game.level === 1 && g.game.score >= 80, 'dot-to-dot: joining them all in order finishes the picture', `score ${g.game.score}`);
+  for (let lv = 1; lv < 3; lv++) for (let i = 0; i < g.game.dots.length; i++) clickAt(g, g.game.dots[i].position.x, g.game.dots[i].position.y);
+  check(g.result.ended, 'dot-to-dot: three pictures end the run');
+}
+
+// ---------- Burger Stack ----------
+{
+  const m = await import('../src/games/burger-stack.js');
+  let ok = true;
+  for (let s = 0; s < 20; s++) { const o = m.makeOrder(s); if (o[0] !== 'bun' || o[o.length - 1] !== 'bun' || o.length < 4 || o.length > 7 || o.slice(1, -1).includes('bun')) ok = false; }
+  check(ok, 'burger-stack: every order is bun, fillings, bun, and gets longer as you serve');
+  check(m.orderMatches(['bun', 'patty', 'bun'], ['bun', 'patty', 'bun']) && !m.orderMatches(['bun', 'patty', 'cheese', 'bun'], ['bun', 'cheese', 'patty', 'bun']), 'burger-stack: order matters');
+  const g = await boot('burger-stack');
+  const binOf = (id) => g.game.bins.find((b) => b.userData.id === id);
+  for (const id of g.game.order) clickAt(g, binOf(id).position.x, binOf(id).position.y);
+  clickAt(g, g.game.serve.position.x, g.game.serve.position.y);
+  check(g.game.served === 1 && g.game.score >= 40, 'burger-stack: building the right burger and serving it scores');
+  const t0 = g.game.timeLeft;
+  clickAt(g, binOf('onion').position.x, binOf('onion').position.y);
+  g.input.press('Enter'); g.step(1);
+  check(g.game.served === 1 && g.game.timeLeft < t0 - 4.9, 'burger-stack: a wrong burger costs five seconds');
+  clickAt(g, binOf('egg').position.x, binOf('egg').position.y);
+  g.input.press('Backspace'); g.step(1);
+  check(g.game.built.length === 0, 'burger-stack: Backspace takes the top off');
+}
+
+// ---------- Angle Guess ----------
+{
+  const m = await import('../src/games/angle-guess.js');
+  check(m.angleScore(45, 45) === 100 && m.angleScore(50, 45) === 80 && m.angleScore(0, 90) === 0, 'angle-guess: scoring');
+  const g = await boot('angle-guess');
+  const target = g.game.target;
+  g.game.val = target; g.game.refresh();
+  g.input.press('Enter'); g.step(1);
+  check(g.game.score === 100, 'angle-guess: the exact angle scores 100');
+  g.step(120);
+  g.game.val = 90; g.input.press('ArrowRight'); g.step(1);
+  check(g.game.val === 91, 'angle-guess: → makes the guess one degree wider');
+  aimAt(g, 2 + 4, -4.5); g.input.down = true; g.step(1); g.input.down = false;
+  check(g.game.val === 90, 'angle-guess: dragging the slider to the middle gives 90°');
+  const a1 = g.game.ray1.rotation.z; const a2 = g.game.ray2.rotation.z;
+  check(Math.abs((a2 - a1) * 180 / Math.PI - g.game.target) < 1e-6, 'angle-guess: the two lines really are that many degrees apart');
+}
+
+// ---------- Night Watch ----------
+{
+  const m = await import('../src/games/night-watch.js');
+  check(m.inLight(1, 1, 0, 0) && !m.inLight(3, 3, 0, 0), 'night-watch: the torch covers a circle');
+  const g = await boot('night-watch');
+  g.game.spawnIn = 999;
+  const gh = g.game.disc(0, 4, 0.55, 0xffffff); gh.material.transparent = true; gh.userData = { hp: 1, sp: 1 }; g.game.ghosts.push(gh);
+  aimAt(g, 0, 4); g.step(30);
+  check(g.game.ghosts.length === 1 && gh.userData.hp < 0.8, 'night-watch: light drains a ghost');
+  g.step(60);
+  check(g.game.ghosts.length === 0 && g.game.score === 10, 'night-watch: after about a second it is gone and scores');
+  const dark = g.game.disc(0, -4.5, 0.55, 0xffffff); dark.userData = { hp: 1, sp: 3 }; g.game.ghosts.push(dark);
+  aimAt(g, -9, 8); g.step(20);
+  check(g.game.lives === 4 && g.game.ghosts.length === 0, 'night-watch: a ghost in the dark that reaches the house costs a life');
+  const far = g.game.disc(0, 6, 0.55, 0xffffff); far.userData = { hp: 1, sp: 2 }; g.game.ghosts.push(far);
+  const y0 = far.position.y; g.step(30);
+  const y1 = far.position.y; aimAt(g, 0, y1); g.step(30);
+  check(y0 - y1 > 0.9 && (y1 - far.position.y) < (y0 - y1), 'night-watch: ghosts move slower in the light');
+}
+
+// ---------- Rail Switch ----------
+{
+  const m = await import('../src/games/rail-switch.js');
+  check(m.stationFor('red') === -1 && m.stationFor('blue') === 1, 'rail-switch: red goes left, blue goes right');
+  const g = await boot('rail-switch');
+  g.game.spawnIn = 999;
+  const add = (colour) => { const t = g.game.rect(0, 5, 1.2, 1.7, 0xff0000); t.userData = { colour, branch: 0, vy: 6 }; g.game.trains.push(t); return t; };
+  g.game.dir = -1; add('red'); g.step(200);
+  check(g.game.delivered === 1 && g.game.lives === 5, 'rail-switch: a red train with the points left is delivered');
+  g.game.dir = -1; add('blue'); g.step(200);
+  check(g.game.lives === 4, 'rail-switch: a blue train sent left costs a life');
+  g.game.dir = -1; add('blue'); g.step(5); g.input.press('Space'); g.step(1);
+  check(g.game.dir === 1, 'rail-switch: Space flips the points');
+  g.step(200);
+  check(g.game.delivered === 2 && g.game.lives === 4, 'rail-switch: flipping in time sends it to the right station');
+  g.game.dir = 1; add('red'); g.step(60 * 1); // passes the fork while set right
+  g.input.press('ArrowLeft'); g.step(200);
+  check(g.game.lives === 3, 'rail-switch: flipping after it passes the fork is too late');
+}
+
 finish('flat games');

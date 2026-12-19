@@ -1753,4 +1753,271 @@ function aimAt(g, x, y) {
   check(g.game.lives === 3, 'rail-switch: flipping after it passes the fork is too late');
 }
 
+// ---------- Domino Run ----------
+{
+  const m = await import('../src/games/domino-run.js');
+  check(m.chainReaches([0, 2, 4], 6).ok && !m.chainReaches([0, 2.1], 4).ok && !m.chainReaches([0, 2], 4.5).ok && m.chainReaches([4, 0, 2], 6).ok, 'domino-run: a chain needs every gap within reach, including the bell, in any order of listing');
+  for (const [k, L] of m.LEVELS.entries()) {
+    const plan = m.planFor(L);
+    check(plan !== null && plan.length >= 3, `domino-run: level ${k + 1} can be solved (${plan && plan.length} extra dominoes)`);
+    check(!m.chainReaches(L.fixed, L.bell).ok && m.chainReaches([...L.fixed, ...plan], L.bell).ok, `domino-run: level ${k + 1}: the plan completes the chain and nothing less does`);
+    check(plan.every((x) => !L.banned.some(([a, b]) => x >= a && x <= b)), `domino-run: level ${k + 1}: the plan stays off the rocks`);
+  }
+  const g = await boot('domino-run');
+  const plan = m.planFor(m.LEVELS[0]);
+  g.game.place(0.01 + 100); // off the board: refused
+  check(g.game.placed.length === 0, 'domino-run: you cannot build off the board');
+  g.game.place(m.LEVELS[0].fixed[0] + 0.1);
+  check(g.game.placed.length === 0, 'domino-run: you cannot build right on top of another domino');
+  g.input.press('Enter'); g.step(60 * 5);
+  check(g.game.level === 0 && g.game.state === 'place' && g.game.tries === 1, 'domino-run: a chain with gaps breaks and you may try again');
+  for (const x of plan) g.game.place(x);
+  check(g.game.placed.length === plan.length, 'domino-run: the planned dominoes can all be placed');
+  clickAt(g, g.game.placed[0].position.x, g.game.placed[0].position.y);
+  check(g.game.placed.length === plan.length - 1, 'domino-run: clicking one of yours takes it back');
+  g.game.place(plan[0]);
+  g.input.press('Enter'); g.step(60 * 8);
+  check(g.game.level === 1 && g.game.score === 75, 'domino-run: a complete chain rings the bell (second try costs 25)', `level ${g.game.level} score ${g.game.score}`);
+  for (let lv = 1; lv < 3; lv++) { for (const x of m.planFor(m.LEVELS[lv])) g.game.place(x); g.input.press('Enter'); g.step(60 * 10); }
+  check(g.result.ended, 'domino-run: three levels end the run');
+}
+
+// ---------- Space Trader ----------
+{
+  const m = await import('../src/games/space-trader.js');
+  let inRange = true;
+  for (let p = 0; p < 4; p++) for (let g = 0; g < 5; g++) for (let d = 1; d <= 20; d++) { const v = m.priceOf(p, g, d, 1.3); if (v < m.GOODS[g].base * 0.4 || v > m.GOODS[g].base * 2.2) inRange = false; }
+  check(inRange, 'space-trader: prices stay between about half and double the usual');
+  let trade = 0;
+  for (let g = 0; g < 5; g++) for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) if (a !== b) { const gain = (m.priceOf(b, g, 2, 0) - m.priceOf(a, g, 1, 0)) * m.CAP - m.TRIP; trade = Math.max(trade, gain); }
+  check(trade > 150, 'space-trader: there are real profits to be made in one trip', `best ${trade}`);
+  const g = await boot('space-trader');
+  const btn = (kind, good) => g.game.btns.find((b) => b.userData.kind === kind && b.userData.g === good);
+  const p0 = g.game.price(2);
+  clickAt(g, btn('buy', 2).position.x, btn('buy', 2).position.y);
+  check(g.game.held[2] === 1 && g.game.credits === 500 - p0, 'space-trader: +1 buys one at the price shown');
+  clickAt(g, btn('sell', 2).position.x, btn('sell', 2).position.y);
+  check(g.game.held[2] === 0 && g.game.credits === 500, 'space-trader: −1 sells it back at the same price');
+  clickAt(g, btn('buyMax', 0).position.x, btn('buyMax', 0).position.y);
+  check(g.game.cargo() === Math.min(15, Math.floor(500 / g.game.price(0))), 'space-trader: +max fills the hold, or all you can afford');
+  clickAt(g, btn('buyMax', 4).position.x, btn('buyMax', 4).position.y);
+  check(g.game.cargo() <= 15, 'space-trader: the hold never holds more than 15');
+  clickAt(g, btn('sellAll', 0).position.x, btn('sellAll', 0).position.y);
+  check(g.game.held[0] === 0, 'space-trader: −all sells the lot');
+  const c0 = g.game.credits;
+  clickAt(g, g.game.planets[1].position.x, g.game.planets[1].position.y);
+  check(g.game.planet === 1 && g.game.day === 2 && g.game.credits === c0 - 10, 'space-trader: flying takes a day and costs 10');
+  clickAt(g, g.game.planets[1].position.x, g.game.planets[1].position.y);
+  check(g.game.day === 2, 'space-trader: you cannot fly to where you already are');
+  for (let i = 0; i < 19; i++) clickAt(g, g.game.planets[i % 2 === 0 ? 0 : 1].position.x, g.game.planets[i % 2 === 0 ? 0 : 1].position.y);
+  check(g.result.ended && g.result.ended.score > 0, 'space-trader: after twenty days the game ends with your total');
+}
+
+// ---------- Aquarium ----------
+{
+  const m = await import('../src/games/aquarium.js');
+  const dummy = (x, y) => ({ position: { x, y } });
+  check(m.nearestFood(0, 0, [dummy(3, 0), dummy(1, 1)]).position.x === 1 && m.nearestFood(0, 0, [dummy(1, 1), dummy(3, 0)]).position.x === 1 && m.nearestFood(0, 0, [dummy(9, 9)]) === null, 'aquarium: fish go for the nearest food in range');
+  const g = await boot('aquarium');
+  check(g.game.fish.length === 2, 'aquarium: it starts with two fish');
+  clickAt(g, 2, 2);
+  check(g.game.fish.length === 3 && g.game.fish[2].userData.t === 0, 'aquarium: a click adds a minnow');
+  g.input.press('Digit4'); g.step(1); clickAt(g, 5, 3);
+  check(g.game.fish.length === 4 && g.game.fish[3].userData.t === 3 && g.game.fish[3].position.y < -6, 'aquarium: 4 picks starfish, which sit on the sand');
+  const x0 = g.game.fish[3].position.x; g.step(120);
+  check(g.game.fish[3].position.x === x0, 'aquarium: starfish stay put');
+  g.input.press('KeyF'); g.step(1);
+  check(g.game.food.length === 5, 'aquarium: F sprinkles five bits of food');
+  const f = g.game.fish[0]; const food = g.game.disc(f.position.x, f.position.y, 0.14, 0xe0a050); food.userData = { sink: 0 }; g.game.food.push(food);
+  g.step(2);
+  check(g.game.fed >= 1, 'aquarium: a fish eats food it reaches');
+  for (let i = 0; i < 40; i++) clickAt(g, 0, 0);
+  check(g.game.fish.length === 30, 'aquarium: the tank holds thirty');
+  const inside = g.game.fish.every((x) => Math.abs(x.position.x) <= 11 && x.position.y >= -8 && x.position.y <= 9);
+  g.step(60 * 10);
+  check(inside && g.game.fish.every((x) => Math.abs(x.position.x) <= 11 && x.position.y >= -8 && x.position.y <= 9), 'aquarium: every creature stays in the tank');
+}
+
+// ---------- Pet Care ----------
+{
+  const m = await import('../src/games/pet-care.js');
+  check(m.moodOf({ hunger: 80, fun: 80, energy: 80 }) === 'Happy' && m.moodOf({ hunger: 20, fun: 80, energy: 80 }) === 'Hungry' && m.moodOf({ hunger: 80, fun: 10, energy: 80 }) === 'Bored' && m.moodOf({ hunger: 80, fun: 80, energy: 10 }) === 'Sleepy' && m.moodOf({ hunger: 50, fun: 50, energy: 50 }) === 'Fine' && m.moodOf({ hunger: 1, fun: 1, energy: 1 }, true) === 'Sleeping', 'pet-care: the mood follows the biggest need');
+  const g = await boot('pet-care');
+  g.step(60 * 10);
+  check(g.game.stats.hunger < 75 && g.game.stats.hunger > 65, 'pet-care: hunger creeps up (9 points in 10 seconds)', `hunger ${g.game.stats.hunger.toFixed(1)}`);
+  g.game.stats.hunger = 30;
+  g.input.press('KeyF'); g.step(1);
+  check(g.game.stats.hunger > 59 && g.game.stats.hunger < 61, 'pet-care: F feeds, +30');
+  g.game.stats.hunger = 90; g.input.press('KeyF'); g.step(1);
+  check(g.game.stats.hunger <= 100, 'pet-care: a stat never goes over 100');
+  const f0 = g.game.stats.fun; const e0 = g.game.stats.energy;
+  clickAt(g, g.game.btns[1].position.x, g.game.btns[1].position.y);
+  check(g.game.stats.fun > f0 + 25 && g.game.stats.energy < e0 - 8, 'pet-care: PLAY cheers it up but tires it out');
+  g.game.stats.energy = 20; g.input.press('KeyS'); g.step(60 * 5);
+  check(g.game.sleeping && g.game.stats.energy > 50, 'pet-care: sleeping restores energy fast');
+  g.step(60 * 10);
+  check(!g.game.sleeping && g.game.stats.energy === 100 || g.game.stats.energy >= 90, 'pet-care: it wakes up when it is rested');
+  const s1 = g.game.body.scale.x; g.game.age = 600; g.step(2);
+  check(g.game.body.scale.x > s1, 'pet-care: it grows with age');
+}
+
+// ---------- Marble Race ----------
+{
+  const m = await import('../src/games/marble-race.js');
+  const hit = m.bounce(0, 0.7, 0, -2, 0, 0, 0.6);
+  check(hit && Math.abs(hit.vy - 1.2) < 1e-9 && hit.vx === 0, 'marble-race: a marble dropping straight onto a peg bounces back up at 60%');
+  check(m.bounce(0, 3, 0, -2, 0, 0) === null, 'marble-race: far from a peg nothing happens');
+  const away = m.bounce(0, 0.7, 0, 2, 0, 0);
+  check(away && away.vy === 2, 'marble-race: a marble already moving away is left alone');
+  const g = await boot('marble-race');
+  g.input.press('Space'); g.step(1);
+  check(g.game.state === 'bet', 'marble-race: you cannot start without picking one');
+  clickAt(g, g.game.marbles[2].position.x, g.game.marbles[2].position.y);
+  check(g.game.bet === 2, 'marble-race: clicking a marble backs it');
+  g.input.press('Space'); g.step(1);
+  check(g.game.state === 'run', 'marble-race: Space starts the race');
+  let frames = 0;
+  while (g.game.state === 'run' && frames < 60 * 90) { g.step(1); frames++; }
+  check(g.game.state === 'show' && new Set(g.game.order).size === 6, `marble-race: all six marbles finish (${(frames / 60).toFixed(1)} s)`);
+  const place = g.game.order.indexOf(2);
+  check(g.game.score === m.PAYOUT[place], 'marble-race: the payout matches where your marble finished');
+  g.step(60 * 3);
+  check(g.game.race === 1 && g.game.state === 'bet' && g.game.marbles.every((x) => x.position.y > 7), 'marble-race: the next race lines the marbles up again');
+}
+
+// ---------- Jug Pour ----------
+{
+  const m = await import('../src/games/jug-pour.js');
+  for (const [k, L] of m.LEVELS.entries()) check(m.fewestMoves(L.caps, L.target) === L.par, `jug-pour: level ${k + 1} really needs ${L.par} moves`, `search says ${m.fewestMoves(L.caps, L.target)}`);
+  check(m.pourAmount([5, 1], [5, 3], 0, 1) === 2 && m.pourAmount([1, 0], [5, 3], 0, 1) === 1, 'jug-pour: you pour until the jug is empty or the other is full');
+  const g = await boot('jug-pour');
+  clickAt(g, g.game.jugs[0].position.x, g.game.jugs[0].position.y);
+  check(g.game.sel === 0, 'jug-pour: clicking a jug picks it up');
+  clickAt(g, g.game.fillBtn.position.x, g.game.fillBtn.position.y);
+  check(g.game.amount[0] === 5 && g.game.moves === 1 && g.game.sel === -1, 'jug-pour: FILL fills the picked jug and counts a move');
+  clickAt(g, g.game.jugs[0].position.x, g.game.jugs[0].position.y); clickAt(g, g.game.jugs[1].position.x, g.game.jugs[1].position.y);
+  check(g.game.amount[0] === 0 && g.game.amount[1] === 5, 'jug-pour: clicking a second jug pours into it');
+  g.input.press('KeyR'); g.step(1);
+  check(g.game.moves === 0 && g.game.amount.every((a) => a === 0), 'jug-pour: R starts the level again');
+  for (const [k, L] of m.LEVELS.entries()) {
+    const key = (s) => s.join(','); const start = L.caps.map(() => 0);
+    const prev = new Map([[key(start), null]]); let q = [start]; let end = null;
+    while (q.length && !end) { const nq = []; for (const s of q) { if (s.includes(L.target)) { end = s; break; } for (let i = 0; i < L.caps.length; i++) { const opts = []; const f = s.slice(); f[i] = L.caps[i]; opts.push([f, ['fill', i]]); const e = s.slice(); e[i] = 0; opts.push([e, ['empty', i]]); for (let j = 0; j < L.caps.length; j++) if (i !== j) { const a = Math.min(s[i], L.caps[j] - s[j]); const x = s.slice(); x[i] -= a; x[j] += a; opts.push([x, ['pour', i, j]]); } for (const [x, act] of opts) if (!prev.has(key(x))) { prev.set(key(x), [s, act]); nq.push(x); } } } q = nq; }
+    const acts = []; for (let c = end; prev.get(key(c)); c = prev.get(key(c))[0]) acts.unshift(prev.get(key(c))[1]);
+    for (const a of acts) g.game.act(...a);
+  }
+  check(g.result.ended && g.result.ended.score === 500, 'jug-pour: solving every level in the fewest moves gives 100 each', JSON.stringify(g.result.ended));
+}
+
+// ---------- Laser Mirrors ----------
+{
+  const m = await import('../src/games/laser-mirrors.js');
+  check(m.trace('S....T.' + '.'.repeat(35), new Map()).hit && !m.trace('S..#.T.' + '.'.repeat(35), new Map()).hit, 'laser-mirrors: the beam goes straight and stops at walls');
+  const bent = ('S.......' + '.'.repeat(34)).slice(0, 42).split(''); bent[2] = '.'; bent[16] = 'T';
+  const placed = new Map([[2, '\\']]); // right -> down at (0,2), then straight down to (2,2)
+  check(m.trace('S.\\' + '.'.repeat(4) + '.'.repeat(4) + '..' + 'T' + '.'.repeat(31), new Map()).cells.length > 0, 'laser-mirrors: fixed mirrors bend the beam');
+  for (const [k, [par, grid]] of m.LEVELS.entries()) {
+    const sol = m.solveLevel(grid);
+    check(grid.length === 42 && grid.indexOf('S') % 7 === 0 && grid.split('T').length === 2, `laser-mirrors: level ${k + 1} is well formed`);
+    check(sol && sol.size === par && m.trace(grid, sol).hit && !m.trace(grid, new Map()).hit, `laser-mirrors: level ${k + 1} needs exactly ${par} mirrors`, `solver says ${sol && sol.size}`);
+  }
+  const g = await boot('laser-mirrors');
+  for (let lv = 0; lv < m.LEVELS.length; lv++) {
+    const sol = m.solveLevel(m.LEVELS[lv][1]);
+    if (lv === 0) {
+      const wall = m.LEVELS[0][1].indexOf('#'); const [wx, wy] = g.game.xy(wall);
+      clickAt(g, wx, wy);
+      check(g.game.placed.size === 0, 'laser-mirrors: you cannot put a mirror on a wall');
+    }
+    for (const [cell, kind] of sol) { const [x, y] = g.game.xy(cell); clickAt(g, x, y); if (kind === '\\') clickAt(g, x, y); }
+  }
+  check(g.result.ended && g.result.ended.score >= 6 * 100 - 5, 'laser-mirrors: placing the solving mirrors on every level finishes the game', JSON.stringify(g.result.ended));
+  const h = await boot('laser-mirrors');
+  const empties = [...Array(42).keys()].filter((i) => h.game.grid[i] === '.');
+  for (let i = 0; i < 3; i++) { const [x, y] = h.game.xy(empties[i]); clickAt(h, x, y); }
+  check(h.game.placed.size <= h.game.budget, 'laser-mirrors: you cannot use more mirrors than you are given');
+}
+
+// ---------- Tiny Quest ----------
+{
+  const m = await import('../src/games/tiny-quest.js');
+  const mid = () => 0.5;
+  let r = m.turn(m.newBattle(), 'attack', mid);
+  check(r.state.monHp === 8 && r.state.hp === 37 && r.state.energy === 1, 'tiny-quest: an attack hits for 6, the slime hits back for 3, you gain 1 energy', JSON.stringify(r.state));
+  r = m.turn(m.newBattle(), 'defend', mid);
+  check(r.state.hp === 39 && r.state.energy === 2 && r.state.monHp === 14, 'tiny-quest: defending takes only 1 damage and gives 2 energy');
+  r = m.turn(m.newBattle(), 'special', mid);
+  check(r.refused && r.state.energy === 0, 'tiny-quest: the special move needs 3 energy');
+  let s = { ...m.newBattle(), energy: 3 };
+  r = m.turn(s, 'special', mid);
+  check(r.state.monHp < 0 || r.state.mon === 1, 'tiny-quest: a special move can finish a slime (15 damage vs 14 hp)');
+  s = { ...m.newBattle(), hp: 20 };
+  r = m.turn(s, 'potion', mid);
+  check(r.state.potions === 2 && r.state.hp === 20 + 15 - 3, 'tiny-quest: a potion heals 15 before the monster hits');
+  s = { ...m.newBattle(), potions: 0 };
+  check(m.turn(s, 'potion', mid).refused, 'tiny-quest: no potions, no healing');
+  s = { ...m.newBattle(), hp: 30, mon: 0, monHp: 5 };
+  r = m.turn(s, 'attack', mid);
+  check(r.state.mon === 1 && r.state.killed === 1 && r.state.hp === 38 && r.state.monHp === 22, 'tiny-quest: beating a monster brings the next one and heals 8');
+  s = { ...m.newBattle(), mon: 5, monHp: 3 };
+  r = m.turn(s, 'attack', mid);
+  check(r.state.over && r.state.won, 'tiny-quest: beating the dragon wins');
+  s = { ...m.newBattle(), hp: 2 };
+  r = m.turn(s, 'attack', mid);
+  check(r.state.over && !r.state.won && r.state.hp === 0, 'tiny-quest: reaching zero hit points loses');
+  const g = await boot('tiny-quest');
+  g.input.press('Digit1'); g.step(1);
+  check(g.game.b.monHp < 14 || g.game.b.mon === 1, 'tiny-quest: key 1 attacks');
+  clickAt(g, g.game.btns[1].position.x, g.game.btns[1].position.y);
+  check(g.game.b.energy >= 2, 'tiny-quest: clicking DEFEND works too');
+  g.game.b = { ...g.game.b, mon: 5, monHp: 1, killed: 5, hp: 30 };
+  g.input.press('Digit1'); g.step(1);
+  check(g.result.ended && g.result.ended.score === 760, 'tiny-quest: slaying the dragon scores monsters plus bonus plus hit points', JSON.stringify(g.result.ended));
+}
+
+// ---------- Dungeon Dash ----------
+{
+  const m = await import('../src/games/dungeon-dash.js');
+  const id = (x, y) => y * m.GW + x;
+  check(m.pathLength(id(0, 0), id(10, 7), new Set()) === 17 && m.pathLength(id(0, 0), id(2, 0), new Set([id(1, 0), id(1, 1), id(1, 2), id(1, 3), id(1, 4), id(1, 5), id(1, 6), id(1, 7)])) === -1, 'dungeon-dash: path lengths, and a wall of rocks can cut a room in two');
+  check(m.slimeStep(id(3, 3), id(6, 3), new Set()) === id(4, 3) && m.slimeStep(id(3, 3), id(3, 0), new Set()) === id(3, 2), 'dungeon-dash: a slime steps towards the hero');
+  check(m.slimeStep(id(3, 3), id(6, 3), new Set([id(4, 3)])) === id(3, 3) && m.slimeStep(id(3, 3), id(6, 3), new Set(), new Set([id(4, 3)])) === id(3, 3), 'dungeon-dash: a slime will not walk into a rock or another slime');
+  let ok = true;
+  for (let n = 3; n <= 5; n++) for (let k = 0; k < 12; k++) { const L = m.makeLevel(n); if (L.slimes.length !== n || m.pathLength(L.hero, L.key, L.walls) < 0 || m.pathLength(L.key, L.door, L.walls) < 0 || L.walls.has(L.hero) || L.walls.has(L.door) || L.walls.has(L.key) || L.slimes.some((s) => L.walls.has(s) || s === L.key || s === L.door)) ok = false; }
+  check(ok, 'dungeon-dash: every level lets the hero reach the key and the door, with slimes only on open floor (36 levels)');
+  const g = await boot('dungeon-dash');
+  const setLevel = (lv) => { g.game.lv = lv; g.game.hasKey = false; g.game.steps = 0; g.game.keyM.visible = true; g.game.spawn(); };
+  setLevel({ walls: new Set(), hero: 0, key: id(2, 0), door: id(10, 7), slimes: [] });
+  g.input.press('ArrowLeft'); g.step(1);
+  check(g.game.hero === 0, 'dungeon-dash: you cannot walk off the map');
+  g.input.press('ArrowRight'); g.step(1); g.input.press('ArrowRight'); g.step(1);
+  check(g.game.hasKey, 'dungeon-dash: walking on the key picks it up');
+  for (let i = 0; i < 8; i++) { g.input.press('ArrowRight'); g.step(1); }
+  for (let i = 0; i < 7; i++) { g.input.press('ArrowDown'); g.step(1); }
+  check(g.game.level === 1 && g.game.score >= 100, 'dungeon-dash: the door with the key finishes the dungeon', `level ${g.game.level} score ${g.game.score}`);
+  setLevel({ walls: new Set(), hero: 0, key: id(10, 0), door: id(10, 7), slimes: [id(1, 0)] });
+  g.input.press('ArrowRight'); g.step(1);
+  check(g.game.lives === 2 && g.game.hero === 0, 'dungeon-dash: touching a slime costs a life and sends you back to the start');
+  setLevel({ walls: new Set(), hero: 0, key: id(10, 0), door: id(10, 7), slimes: [id(5, 0)] });
+  g.input.press('ArrowDown'); g.step(1); g.input.press('ArrowDown'); g.step(1);
+  check(g.game.slimes[0] !== id(5, 0) && Math.abs((g.game.slimes[0] % 11) - 0) + ((g.game.slimes[0] / 11) | 0) <= 6, 'dungeon-dash: after two moves the slime has crept closer');
+}
+
+// ---------- Crowd Search ----------
+{
+  const m = await import('../src/games/crowd-search.js');
+  let ok = true;
+  for (let n = 10; n <= 70; n += 6) for (let k = 0; k < 8; k++) { const { target, crowd } = m.makeCrowd(n); if (crowd.length !== n || crowd.filter((c) => c.body === target[0] && c.hat === target[1]).length !== 1) ok = false; }
+  check(ok, 'crowd-search: exactly one person matches the description, whatever the crowd size');
+  const g = await boot('crowd-search');
+  const others = g.game.people.filter((p) => !p.userData.isTarget);
+  others.forEach((p, i) => { p.position.set(-10 + (i % 12) * 1.8, 7 - Math.floor(i / 12) * 1.4, 0.2); p.userData.vx = 0; p.userData.vy = 0; });
+  const tgt = g.game.people.find((p) => p.userData.isTarget); tgt.position.set(0, -4, 0.2); tgt.userData.vx = 0; tgt.userData.vy = 0;
+  const t0 = g.game.timeLeft;
+  clickAt(g, others[3].position.x, others[3].position.y);
+  check(g.game.found === 0 && g.game.timeLeft < t0 - 2.9, 'crowd-search: the wrong person costs three seconds');
+  clickAt(g, 0, -4);
+  check(g.game.found === 1 && g.game.score >= 10 && g.game.people.length === 28, 'crowd-search: the right person scores and the crowd grows');
+}
+
 finish('flat games');

@@ -972,6 +972,56 @@ export const CATALOG = [
     controls: 'Click or ← →', unit: 'pts',
   },
   {
+    id: 'domino-run', n: 191, name: 'Domino Run', tags: ['puzzle', 'physics'],
+    blurb: 'A line of dominoes with gaps in it. Fill the gaps so that the whole chain goes over and rings the bell at the end.',
+    controls: 'Click the ground to place, TOPPLE to start', unit: 'pts',
+  },
+  {
+    id: 'space-trader', n: 192, name: 'Space Trader', tags: ['strategy', 'business'],
+    blurb: 'Buy cheap on one planet, fly to another, sell dear. Twenty days to turn a few hundred credits into as many as you can.',
+    controls: 'Click the buttons', unit: 'credits',
+  },
+  {
+    id: 'aquarium', n: 193, name: 'Aquarium', tags: ['sandbox', 'relaxing'],
+    blurb: 'Fill your own fish tank. Add minnows, angelfish, jellyfish and starfish, and sprinkle food to watch them go for it.',
+    controls: 'Click to add · 1–4 pick · F food', unit: 'min', sandbox: true,
+  },
+  {
+    id: 'pet-care', n: 194, name: 'Pet Care', tags: ['sandbox', 'relaxing'],
+    blurb: 'A little pet that needs feeding, playing with and putting to bed. Keep it happy and watch it grow.',
+    controls: 'FEED · PLAY · SLEEP', unit: 'min', sandbox: true,
+  },
+  {
+    id: 'marble-race', n: 195, name: 'Marble Race', tags: ['luck', 'watching'],
+    blurb: 'Six marbles tumble down a field of pegs. Back one and cheer it on. First past the line wins big.',
+    controls: 'Click a marble · GO', unit: 'pts',
+  },
+  {
+    id: 'jug-pour', n: 196, name: 'Jug Pour', tags: ['puzzle', 'logic'],
+    blurb: 'Two or three jugs with no markings. Fill, empty and pour between them until one holds exactly the amount you need.',
+    controls: 'Click jugs and buttons', unit: 'pts',
+  },
+  {
+    id: 'laser-mirrors', n: 197, name: 'Laser Mirrors', tags: ['puzzle', 'logic'],
+    blurb: 'A laser fires across the room. Place mirrors so it bends round the walls and hits the gold target.',
+    controls: 'Click a square to place or turn a mirror', unit: 'pts',
+  },
+  {
+    id: 'tiny-quest', n: 198, name: 'Tiny Quest', tags: ['adventure', 'strategy'],
+    blurb: 'A tiny turn-based adventure. Fight six monsters, from a slime to a dragon, with attacks, defence, potions and a special move.',
+    controls: '1–4 or click', unit: 'pts',
+  },
+  {
+    id: 'dungeon-dash', n: 199, name: 'Dungeon Dash', tags: ['adventure', 'maze'],
+    blurb: 'Grab the key, reach the door, and do not touch the slimes. They creep closer every time you move.',
+    controls: 'Arrow keys or WASD', unit: 'pts',
+  },
+  {
+    id: 'crowd-search', n: 200, name: 'Crowd Search', tags: ['eye', 'skill'],
+    blurb: 'A crowd of people, one of whom matches the description exactly. Spot them before the time runs out.',
+    controls: 'Click the person', unit: 'pts',
+  },
+  {
     id: 'corruption', n: 201, name: 'Corruption', tags: ['sandbox', 'glitch'],
     blurb: 'A bonus game: a copy of the arcade menu and a corruption panel to wreck it with. Glitch it, scramble it, melt it, crash it. It is only a copy, so the real arcade is never touched.',
     controls: 'Click a tile to corrupt it (Shift-click repairs) · use the panel on the right · C hides it · Space corrupts a random tile',

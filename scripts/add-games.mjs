@@ -64,11 +64,11 @@ for (const line of meta) {
 
 const marker = "  {\n    id: 'corruption'";
 if (!cat.includes(marker)) throw new Error('could not find the Corruption entry in the catalogue');
-cat = cat.replace(marker, entries + marker);
+cat = cat.replace(marker, () => entries + marker);
 cat = cat.replace(/id: 'corruption', n: \d+/, 'id: \'corruption\', n: 201');
 const gm = "  'corruption':";
 if (!ch.includes(gm)) throw new Error('could not find the Corruption goals');
-ch = ch.replace(gm, goals + gm);
+ch = ch.replace(gm, () => goals + gm);
 
 for (const [name, body] of files) fs.writeFileSync(path.join(root, 'src/games', name), body);
 fs.writeFileSync(catPath, cat);

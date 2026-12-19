@@ -1326,4 +1326,241 @@ function aimAt(g, x, y) {
   check(g.result.ended, 'shape-sorter: the third miss ends the run');
 }
 
+// ---------- Fruit Catch ----------
+{
+  const m = await import('../src/games/fruit-catch.js');
+  check(m.caught(0, -6.8, 0) && m.caught(2, -6.8, 0) && !m.caught(5, -6.8, 0) && !m.caught(0, 2, 0), 'fruit-catch: the basket catches what is over it at its height');
+  const g = await boot('fruit-catch');
+  const add = (kind, x, y) => { const d = g.game.disc(x, y, 0.7, 0xff0000, { z: 0.2 }); d.userData = { kind, vy: 2 }; g.game.items.push(d); };
+  g.game.spawnIn = 999; g.game.bx = 0;
+  add('fruit', 0, -6.5); g.step(2);
+  check(g.game.score >= 11 && g.game.caught === 1 && g.game.items.length === 0, 'fruit-catch: catching fruit scores');
+  add('gold', 0.5, -6.5); g.step(2);
+  check(g.game.score >= 60, 'fruit-catch: gold is worth a lot more');
+  add('bomb', 0, -6.5); g.step(2);
+  check(g.game.lives === 4 && g.game.combo === 0, 'fruit-catch: a bomb costs a life and breaks the combo');
+  add('fruit', 9, -7); g.step(60);
+  check(g.game.lives === 3, 'fruit-catch: missed fruit costs a life');
+  add('bomb', 9, -7); g.step(60);
+  check(g.game.lives === 3, 'fruit-catch: a bomb you dodge costs nothing');
+  g.game.lives = 1; add('bomb', 0, -6.5); g.step(2);
+  check(g.result.ended, 'fruit-catch: the last life ends the run');
+}
+
+// ---------- Sheep Herd ----------
+{
+  const m = await import('../src/games/sheep-herd.js');
+  const [x1] = m.flee(0, 0, -1, 0, 0.1);
+  check(x1 > 0, 'sheep-herd: a sheep runs away from the dog');
+  const [fx, fy] = m.flee(0, 0, -9, 0, 0.1);
+  check(fx === 0 && fy === 0, 'sheep-herd: a sheep far from the dog stays put');
+  const [nx] = m.flee(0, 0, -0.5, 0, 0.1); const [fx2] = m.flee(0, 0, -3.5, 0, 0.1);
+  check(nx > fx2, 'sheep-herd: the closer the dog, the faster it runs');
+  check(m.inPen(7, -4) && !m.inPen(0, 0), 'sheep-herd: the pen is where it says');
+  const g = await boot('sheep-herd');
+  const s = g.game.sheep[0];
+  s.position.set(0, 0, 0.2);
+  aimAt(g, -1.5, 0); g.step(10);
+  check(s.position.x > 0.5, 'sheep-herd: in the game, the sheep moves off', `x=${s.position.x.toFixed(2)}`);
+  g.game.sheep.forEach((x, i) => x.position.set(6 + (i % 4), -3 - Math.floor(i / 4) * 2, 0.2));
+  g.step(2);
+  check(g.result.ended && g.result.ended.score >= 800, 'sheep-herd: all eight in the pen finishes it with a time bonus', JSON.stringify(g.result.ended));
+}
+
+// ---------- Fog Maze ----------
+{
+  const m = await import('../src/games/fog-maze.js');
+  let ok = true; let perfect = true;
+  for (const n of [7, 9, 11]) for (let k = 0; k < 20; k++) {
+    const p = m.makeMaze(n);
+    if (m.reachable(p, n) !== n * n) ok = false;
+    let open = 0; p.forEach((b) => { for (let bit = 1; bit <= 8; bit <<= 1) if (b & bit) open++; });
+    if (open !== 2 * (n * n - 1)) perfect = false;
+    if (!(m.shortest(p, n) >= 2 * (n - 1))) ok = false;
+  }
+  check(ok, 'fog-maze: every cell can be reached and the exit is at least as far as the manhattan distance (60 mazes)');
+  check(perfect, 'fog-maze: mazes have no loops (exactly n²−1 openings)');
+  const g = await boot('fog-maze');
+  const n = g.game.n; const pass = g.game.pass;
+  const prev = new Map([[0, null]]); let q = [0];
+  const dirs = [[1, -n, 'ArrowUp'], [2, 1, 'ArrowRight'], [4, n, 'ArrowDown'], [8, -1, 'ArrowLeft']];
+  while (q.length && !prev.has(n * n - 1)) { const nq = []; for (const i of q) for (const [bit, st, key] of dirs) if (pass[i] & bit && !prev.has(i + st)) { prev.set(i + st, [i, key]); nq.push(i + st); } q = nq; }
+  const keys = []; for (let c = n * n - 1; prev.get(c); c = prev.get(c)[0]) keys.unshift(prev.get(c)[1]);
+  check(g.game.floor.filter((f) => f.visible).length < 12, 'fog-maze: at the start you can only see a few squares', `${g.game.floor.filter((f) => f.visible).length} visible`);
+  // walking into a wall does nothing
+  const wall = dirs.find(([bit]) => !(pass[0] & bit) && (bit === 1 || bit === 8));
+  g.input.press(wall[2]); g.step(1);
+  check(g.game.pos === 0 && g.game.steps === 0, 'fog-maze: a wall stops you');
+  for (const k of keys) { g.input.press(k); g.step(1); }
+  check(g.game.level === 1 && g.game.score >= 20 && g.game.n === 9, 'fog-maze: walking the shortest route finishes the maze and opens a bigger one', `level ${g.game.level} n ${g.game.n}`);
+}
+
+// ---------- Lemonade Stand ----------
+{
+  const m = await import('../src/games/lemonade-stand.js');
+  check(m.customers(60, 1) === 20 && m.customers(120, 1) === 0 && m.customers(60, 1.7) > m.customers(60, 0.4), 'lemonade-stand: higher prices and bad weather bring fewer customers');
+  const r = m.runDay({ price: 60, cups: 30, mult: 1, money: 2000 });
+  check(r.sold === 20 && r.revenue === 1200 && r.cost === 600 && r.money === 2600, 'lemonade-stand: a day adds up', JSON.stringify(r));
+  const poor = m.runDay({ price: 60, cups: 30, mult: 1, money: 100 });
+  check(poor.made === 5 && poor.cost === 100, 'lemonade-stand: you cannot make more cups than you can pay for');
+  let money = 2000;
+  for (let d = 0; d < 10; d++) { const mult = m.WEATHER[d % 4].mult; let best = null; for (let p = 10; p <= 110; p += 5) for (let c = 0; c <= 100; c += 5) { const x = m.runDay({ price: p, cups: c, mult, money }); if (!best || x.money > best.money) best = x; } money = best.money; }
+  check(money / 100 >= 85, 'lemonade-stand: a smart player can more than quadruple the money in ten days', `$${(money / 100).toFixed(0)}`);
+  const g = await boot('lemonade-stand');
+  g.input.press('ArrowUp'); g.step(1);
+  check(g.game.price === 55, 'lemonade-stand: ↑ raises the price');
+  g.input.press('ArrowLeft'); g.step(1);
+  check(g.game.cups === 15, 'lemonade-stand: ← makes fewer cups');
+  clickAt(g, g.game.btns.pp.position.x, g.game.btns.pp.position.y);
+  check(g.game.price === 60, 'lemonade-stand: the + button raises the price');
+  g.input.press('Enter'); g.step(1);
+  check(g.game.day === 1 && g.game.money !== 2000, 'lemonade-stand: Enter opens the stand for a day');
+  for (let d = 1; d < 10; d++) { g.input.press('Enter'); g.step(1); }
+  check(g.result.ended && g.result.ended.score >= 10, 'lemonade-stand: ten days ends the game');
+}
+
+// ---------- Clock Reader ----------
+{
+  const m = await import('../src/games/clock-read.js');
+  const a = m.handAngles(3, 0);
+  check(Math.abs(a.hour - Math.PI / 2) < 1e-9 && a.minute === 0, 'clock-read: 3:00 has the hour hand pointing right');
+  const b = m.handAngles(6, 30);
+  check(Math.abs(b.minute - Math.PI) < 1e-9 && Math.abs(b.hour - (6.5 / 12) * 2 * Math.PI) < 1e-9, 'clock-read: at half past the hour hand is half way between numbers');
+  check(m.timeText(0, 5) === '12:05' && m.timeText(9, 45) === '9:45', 'clock-read: times are written like 12:05');
+  let ok = true;
+  for (let h = 0; h < 12; h++) for (let mi = 0; mi < 60; mi += 5) { const c = m.makeChoices(h, mi); if (c.length !== 4 || new Set(c).size !== 4 || !c.includes(m.timeText(h, mi))) ok = false; }
+  check(ok, 'clock-read: every time gets four different choices including the right one (144 times)');
+  const g = await boot('clock-read');
+  const right = g.game.choices.indexOf(m.timeText(g.game.h, g.game.m));
+  g.input.press(`Digit${right + 1}`); g.step(1);
+  check(g.game.right === 1 && g.game.score >= 12, 'clock-read: the right time scores');
+  const t0 = g.game.timeLeft; const r2 = g.game.choices.indexOf(m.timeText(g.game.h, g.game.m));
+  g.input.press(`Digit${((r2 + 1) % 4) + 1}`); g.step(1);
+  check(g.game.right === 1 && g.game.timeLeft < t0 - 3.9, 'clock-read: a wrong time costs four seconds');
+}
+
+// ---------- Code Breaker ----------
+{
+  const m = await import('../src/games/mastermind.js');
+  const f = (c, g) => JSON.stringify(m.feedback(c, g));
+  check(f([0, 1, 2, 3], [0, 1, 2, 3]) === '{"black":4,"white":0}', 'mastermind: a perfect guess is four black');
+  check(f([0, 0, 1, 1], [0, 1, 0, 1]) === '{"black":2,"white":2}', 'mastermind: two in place and two swapped');
+  check(f([0, 0, 0, 1], [0, 1, 1, 1]) === '{"black":2,"white":0}', 'mastermind: repeated colours are not counted twice');
+  check(f([0, 1, 2, 3], [4, 4, 4, 4]) === '{"black":0,"white":0}', 'mastermind: nothing in common is blank');
+  check(f([1, 2, 3, 4], [4, 1, 2, 3]) === '{"black":0,"white":4}', 'mastermind: all right colours, all in the wrong places');
+  const g = await boot('mastermind');
+  g.game.code = [2, 0, 3, 1];
+  for (const c of [2, 0, 3, 1]) clickAt(g, g.game.palette[c].position.x, g.game.palette[c].position.y);
+  clickAt(g, g.game.check.position.x, g.game.check.position.y);
+  check(g.game.cracked === 1 && g.game.codes === 1 && g.game.score >= 150, 'mastermind: entering the right code and pressing CHECK cracks it', `score ${g.game.score}`);
+  g.game.code = [0, 0, 0, 0];
+  for (let r = 0; r < 10; r++) { for (let k = 0; k < 4; k++) clickAt(g, g.game.palette[1].position.x, g.game.palette[1].position.y); g.input.press('Enter'); g.step(1); }
+  check(g.game.codes === 2 && g.game.row === 0, 'mastermind: ten wrong guesses move on to the next code');
+  clickAt(g, g.game.palette[1].position.x, g.game.palette[1].position.y);
+  clickAt(g, g.game.rows[0].slots[0].position.x, g.game.rows[0].slots[0].position.y);
+  check(g.game.guess.length === 0, 'mastermind: clicking a filled slot clears it');
+}
+
+// ---------- Make 24 ----------
+{
+  const m = await import('../src/games/twenty-four.js');
+  check(m.solves24([4, 7, 8, 8]) && m.solves24([1, 3, 4, 6]) && !m.solves24([1, 1, 1, 1]), 'twenty-four: the solver knows hard cases (1 3 4 6 needs fractions)');
+  check(m.combine(6, 3, '÷') === 2 && m.combine(1, 0, '÷') === null && m.combine(2, 5, '−') === -3, 'twenty-four: the operators work');
+  let ok = true; for (let i = 0; i < 40; i++) if (!m.solves24(m.makeHand())) ok = false;
+  check(ok, 'twenty-four: every dealt hand can be solved');
+  const g = await boot('twenty-four');
+  const find = (vals) => {
+    const idx = vals.map((v, i) => (v === null ? -1 : i)).filter((i) => i >= 0);
+    if (idx.length === 1) return Math.abs(vals[idx[0]] - 24) < 1e-6 ? [] : null;
+    for (const i of idx) for (const j of idx) { if (i === j) continue; for (const op of ['+', '−', '×', '÷']) { const v = m.combine(vals[i], vals[j], op); if (v === null) continue; const nv = vals.slice(); nv[j] = v; nv[i] = null; const rest = find(nv); if (rest) return [[i, op, j], ...rest]; } }
+    return null;
+  };
+  const plan = find(g.game.vals.slice());
+  check(!!plan, 'twenty-four: a plan exists for the dealt hand');
+  for (const [i, op, j] of plan) {
+    clickAt(g, g.game.cards[i].position.x, g.game.cards[i].position.y);
+    const ob = g.game.ops.find((o) => o.userData.op === op);
+    clickAt(g, ob.position.x, ob.position.y);
+    clickAt(g, g.game.cards[j].position.x, g.game.cards[j].position.y);
+  }
+  check(g.game.solved === 1 && g.game.score >= 100, 'twenty-four: clicking through the plan makes 24');
+  const v0 = g.game.vals.slice();
+  clickAt(g, g.game.cards[0].position.x, g.game.cards[0].position.y);
+  const ob = g.game.ops[0]; clickAt(g, ob.position.x, ob.position.y);
+  clickAt(g, g.game.cards[1].position.x, g.game.cards[1].position.y);
+  check(g.game.vals[0] === null && g.game.vals[1] === v0[0] + v0[1], 'twenty-four: a step merges two numbers');
+  g.input.press('KeyU'); g.step(1);
+  check(JSON.stringify(g.game.vals) === JSON.stringify(v0), 'twenty-four: U undoes it');
+}
+
+// ---------- Binary Bits ----------
+{
+  const m = await import('../src/games/binary-bits.js');
+  check(m.valueOf([true, false, true]) === 5 && m.valueOf([false, false, false, false]) === 0 && m.valueOf(Array(8).fill(true)) === 255, 'binary-bits: bits add up the way binary does');
+  check(m.bitsFor(0) === 4 && m.bitsFor(5) === 6 && m.bitsFor(20) === 8, 'binary-bits: more bits as you go');
+  const g = await boot('binary-bits');
+  const n = g.game.bits.length; const target = g.game.target;
+  check(target >= 1 && target <= 15 && n === 4, 'binary-bits: the first targets fit in four bits');
+  const t0 = g.game.timeLeft;
+  for (let i = 0; i < n; i++) if ((target >> (n - 1 - i)) & 1) { const s = g.game.switches[i]; clickAt(g, s.position.x, s.position.y); }
+  check(g.game.solved === 1 && g.game.score === 28 && g.game.timeLeft > t0 + 2, 'binary-bits: setting the right switches solves it and adds time');
+  g.input.press('Digit1'); g.step(1);
+  check(g.game.bits[0] === true || g.game.solved === 2, 'binary-bits: number keys flip switches');
+}
+
+// ---------- Pendulum Swing ----------
+{
+  const m = await import('../src/games/pendulum-swing.js');
+  const st = m.swingState(0, 2);
+  check(Math.abs(st.x) < 1e-9 && Math.abs(st.y - (m.PIVOT[1] - m.LEN)) < 1e-9 && Math.abs(st.vx - m.LEN * 2) < 1e-9, 'pendulum-swing: at the bottom the ball moves sideways at rope-length times swing speed');
+  check(Math.abs(m.landing(0, 0, 3, 0, -5 + 0, 10) - 3 * Math.sqrt(2 * 5 / 10)) < 1e-9, 'pendulum-swing: a horizontal throw lands where physics says');
+  let ok = true;
+  for (let k = 0; k < 100; k++) {
+    const layout = m.makeLayout();
+    for (const p of layout) {
+      let hit = false;
+      for (let dir = -1; dir <= 1; dir += 2) for (let th = -1.15; th <= 1.15 && !hit; th += 0.005) { const s = m.swingState(th, m.omegaAt(th, 1.15, dir)); const lx = m.landing(s.x, s.y, s.vx, s.vy, -6.2 + 0.6); if (Math.abs(lx - p.x) <= p.w / 2 - 0.1) hit = true; }
+      if (!hit) ok = false;
+    }
+  }
+  check(ok, 'pendulum-swing: every platform in 100 random layouts can be hit by some release point');
+  const g = await boot('pendulum-swing');
+  g.step(60 * 6);
+  check(Math.abs(g.game.th) <= 1.15 + 0.08, 'pendulum-swing: the swing keeps its height (it does not speed up or die away)', `th ${g.game.th.toFixed(2)}`);
+  g.input.press('Space'); g.step(1);
+  check(g.game.fly && g.game.throws === 1, 'pendulum-swing: Space lets go of the ball');
+  const f0 = { ...g.game.fly };
+  const predicted = m.landing(f0.x, f0.y, f0.vx, f0.vy, -6.2 + 0.6);
+  let lastX = f0.x;
+  for (let i = 0; i < 600 && g.game.fly; i++) { lastX = g.game.fly.x; g.step(1); }
+  check(Math.abs(lastX - predicted) < 0.5 || Math.abs(predicted) > 14, 'pendulum-swing: the ball lands about where the formula predicted', `${lastX.toFixed(2)} vs ${predicted.toFixed(2)}`);
+  for (let i = 0; i < 6; i++) { if (g.result.ended) break; g.input.press('Space'); g.step(1); for (let k = 0; k < 600 && g.game.fly; k++) g.step(1); }
+  check(g.result.ended, 'pendulum-swing: six throws end the run');
+}
+
+// ---------- Knife Throw ----------
+{
+  const m = await import('../src/games/knife-throw.js');
+  check(Math.abs(m.angleDiff(0, Math.PI * 2 - 0.1) - 0.1) < 1e-9 && Math.abs(m.angleDiff(1, 4) - 3) < 1e-9, 'knife-throw: angles wrap round');
+  check(m.canStick([1, 2], 3) && !m.canStick([1, 2], 2.1) && !m.canStick([0], Math.PI * 2 - 0.1), 'knife-throw: a knife cannot go in beside another');
+  check(m.hitAngle(0) === -Math.PI / 2, 'knife-throw: with the log still, a knife lands at the bottom');
+  const g = await boot('knife-throw');
+  const clear = () => { g.game.meshes.forEach((x) => g.game.remove(x)); g.game.meshes = []; g.game.stuck = []; };
+  clear();
+  g.input.press('Space'); g.step(1);
+  check(g.game.flying !== null, 'knife-throw: Space throws a knife');
+  g.step(20);
+  check(g.game.stuck.length === 1 && g.game.score === 10, 'knife-throw: it sticks in the log');
+  clear();
+  g.game.flying = { y: 10 };
+  const expected = g.game.rot + 1.6 / 60;
+  const mesh = g.game.rect(0, 0, 0.28, 1.7, 0xffffff); g.game.meshes.push(mesh); g.game.stuck.push(m.hitAngle(expected));
+  g.step(1);
+  check(g.game.lives === 2 && g.game.stuck.length === 1, 'knife-throw: hitting a knife costs a life and the thrown knife does not stay');
+  const h = await boot('knife-throw');
+  h.game.meshes.forEach((x) => h.game.remove(x)); h.game.meshes = []; h.game.stuck = []; h.game.left = 1;
+  h.input.press('Space'); h.step(1); h.step(20);
+  check(h.game.level === 1 && h.game.score === 60, 'knife-throw: the last knife clears the level and gives a bonus');
+}
+
 finish('flat games');

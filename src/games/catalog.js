@@ -872,6 +872,56 @@ export const CATALOG = [
     controls: '← / A circle · ↓ / S square · → / D diamond', unit: 'pts',
   },
   {
+    id: 'fruit-catch', n: 171, name: 'Fruit Catch', tags: ['reflex', 'action'],
+    blurb: 'Slide your basket under the falling fruit, grab the gold ones, and keep clear of the bombs.',
+    controls: 'Mouse or ← →', unit: 'pts',
+  },
+  {
+    id: 'sheep-herd', n: 172, name: 'Sheep Herd', tags: ['action', 'skill'],
+    blurb: 'You are the sheepdog. The sheep run away from you, so steer them where you want them: into the pen.',
+    controls: 'Mouse', unit: 'pts',
+  },
+  {
+    id: 'fog-maze', n: 173, name: 'Fog Maze', tags: ['maze', 'adventure'],
+    blurb: 'A maze you can only see two squares of at a time. Find your way to the star, three times, in bigger and bigger mazes.',
+    controls: 'Arrow keys or WASD', unit: 'pts',
+  },
+  {
+    id: 'lemonade-stand', n: 174, name: 'Lemonade Stand', tags: ['strategy', 'business'],
+    blurb: 'Set the price, decide how many cups to make, and open for the day. Watch the weather and see how much money you can make in ten days.',
+    controls: '↑↓ price · ←→ cups · Enter opens', unit: '$',
+  },
+  {
+    id: 'clock-read', n: 175, name: 'Clock Reader', tags: ['brain', 'maths'],
+    blurb: 'A clock face and four times to choose from. Read it fast. The minutes get harder the more you get right.',
+    controls: 'Click or 1–4', unit: 'pts',
+  },
+  {
+    id: 'mastermind', n: 176, name: 'Code Breaker', tags: ['puzzle', 'logic'],
+    blurb: 'A secret code of four colours. Guess it in ten tries using the black and white pegs as clues. Crack three codes.',
+    controls: 'Click colours · CHECK', unit: 'pts',
+  },
+  {
+    id: 'twenty-four', n: 177, name: 'Make 24', tags: ['maths', 'puzzle'],
+    blurb: 'Four numbers, four operators. Combine them one pair at a time until you are left with exactly 24.',
+    controls: 'Click number, operator, number', unit: 'pts',
+  },
+  {
+    id: 'binary-bits', n: 178, name: 'Binary Bits', tags: ['brain', 'maths'],
+    blurb: 'A number shows up in plain old decimal. Flip the switches so the binary adds up to it. The switches double each time.',
+    controls: 'Click the switches or press 1–8', unit: 'pts',
+  },
+  {
+    id: 'pendulum-swing', n: 179, name: 'Pendulum Swing', tags: ['skill', 'timing'],
+    blurb: 'A ball on a rope swings back and forth. Let go at just the right moment to land it on a platform.',
+    controls: 'Click or Space', unit: 'pts',
+  },
+  {
+    id: 'knife-throw', n: 180, name: 'Knife Throw', tags: ['skill', 'timing'],
+    blurb: 'Throw knives into a spinning log without touching the ones already in it. Each level spins faster.',
+    controls: 'Click or Space', unit: 'pts',
+  },
+  {
     id: 'corruption', n: 201, name: 'Corruption', tags: ['sandbox', 'glitch'],
     blurb: 'A bonus game: a copy of the arcade menu and a corruption panel to wreck it with. Glitch it, scramble it, melt it, crash it. It is only a copy, so the real arcade is never touched.',
     controls: 'Click a tile to corrupt it (Shift-click repairs) · use the panel on the right · C hides it · Space corrupts a random tile',

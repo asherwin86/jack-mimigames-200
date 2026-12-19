@@ -2,7 +2,7 @@ import { Flat, PALETTE } from '../engine/Flat.js';
 
 export const starPoints = () => Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 === 0 ? 6.4 : 2.8; return [Math.cos(a) * r, Math.sin(a) * r + 0.5]; });
 export const housePoints = () => [[-6, -5], [-6, 1], [-8, 1], [0, 6.5], [8, 1], [6, 1], [6, -5], [2, -5], [2, -1], [-2, -1], [-2, -5]];
-export const heartPoints = () => [0, 2, 3, 4, 5, 6, 8, 10, 11, 12, 13, 14].map((k) => { const t = (Math.PI * 2 * k) / 16; return [16 * Math.sin(t) ** 3 * 0.46, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.46 + 0.3]; });
+export const heartPoints = () => [0, 2, 3, 4, 5, 6, 8, 10, 11, 12, 13, 14].map((k) => { const t = (Math.PI * 2 * k) / 16; return [16 * Math.sin(t) ** 3 * 0.46, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.46 + 0.8]; });
 export const PICTURES = [starPoints, housePoints, heartPoints];
 
 export default class DotToDot extends Flat {

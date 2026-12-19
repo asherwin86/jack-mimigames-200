@@ -12,7 +12,8 @@ function paintRainbow(ctx, shift) {
   const grad = ctx.createLinearGradient(0, 0, 0, GRAD_H);
   for (let i = 0; i <= STOPS; i++) {
     const t = i / STOPS;
-    const hue = (t * 360 + shift) % 360;
+    // 200 Mimi Games: the whole sky is orange, drifting a little between red-orange and amber.
+    const hue = 24 + Math.sin(t * Math.PI * 2 + shift * 0.0175) * 9;
     // Held back from full saturation so the menu text stays readable on top.
     const light = 34 + Math.sin(t * Math.PI) * 16;
     grad.addColorStop(t, `hsl(${hue.toFixed(1)}, 64%, ${light.toFixed(1)}%)`);
@@ -252,7 +253,7 @@ export function buildBackdrop(size, audio) {
   canvas.width = 2;
   canvas.height = GRAD_H;
   const ctx = canvas.getContext('2d');
-  let theme = Settings.get('seasonal', true) ? themeFor(new Date(), seasonOverride()) : null;
+  let theme = null;   // 200 Mimi Games keeps its orange sky all year round
   let skyTime = 0;   // seconds the menu has been open, for the flashing holiday colours
   const paintSky = (shift) => (theme ? paintTheme(ctx, theme.palette, skyTime) : paintRainbow(ctx, shift));
   paintSky(0);
@@ -260,7 +261,7 @@ export function buildBackdrop(size, audio) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   scene.background = tex;
-  scene.fog = new THREE.Fog(0x2a2340, 70, 240);
+  scene.fog = new THREE.Fog(0x4a2a12, 70, 240);
 
   lights(scene, { sky: 0xffffff, groundCol: 0x2a2340, intensity: 0.85 });
 
@@ -626,7 +627,7 @@ export function buildBackdrop(size, audio) {
   const setMusic = (on) => { musicOn = !!on; };
   setMusic(Settings.get('music', true));
   /** Turns the special day / school holiday colours on or off (the "Holiday colours" toggle). */
-  const setSeasonal = (on) => { theme = on ? themeFor(new Date(), seasonOverride()) : null; paintSky(shift); tex.needsUpdate = true; };
+  const setSeasonal = () => { theme = null; paintSky(shift); tex.needsUpdate = true; };
 
   return { scene, camera, update, dispose, setProps, setBlack, setMusic, setSeasonal, theme: () => theme, shootingStars: shooting.stars };
 }

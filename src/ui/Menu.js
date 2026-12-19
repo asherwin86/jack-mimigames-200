@@ -224,7 +224,7 @@ export class Menu {
 
   /** The line under the title, with the special day / school holiday greeting when there is one. */
   _tagline(seasonal) {
-    const theme = seasonal ? themeFor(new Date(), seasonOverride()) : null;
+    const theme = null;   // 200 Mimi Games keeps its orange sky, so there is no seasonal tag
     const left = timeLeftText();
     return `${CATALOG.length > TARGET ? `${TARGET} games + ${CATALOG.length - TARGET} bonus` : `${CATALOG.length} of ${TARGET} built`} &middot; every one rendered in 3D${theme ? ` &middot; <span class="season-tag">${theme.label}</span>` : ''}${left ? ` &middot; <span class="pc-left">${left}</span>` : ''}`;
   }

@@ -24,9 +24,10 @@ export function planFor(level) {
   for (let i = 0; i + 1 < pts.length; i++) {
     let cur = pts[i];
     while (pts[i + 1] - cur > REACH + 1e-9) {
-      let p = cur + REACH;
-      while (p > cur + SPACING && inBanned(p, level.banned)) p -= 0.05;
-      if (p <= cur + SPACING || inBanned(p, level.banned)) return null;
+      let p = Math.round((cur + REACH) * 100) / 100;
+      const bad = (q) => inBanned(q, level.banned) || (pts[i + 1] - q < SPACING && pts[i + 1] - q > 1e-9) || Math.abs(pts[i + 1] - q) < 1e-9;
+      while (p > cur + SPACING && bad(p)) p = Math.round((p - 0.05) * 100) / 100;
+      if (p <= cur + SPACING || bad(p)) return null;
       extras.push(Math.round(p * 100) / 100); cur = p;
     }
   }

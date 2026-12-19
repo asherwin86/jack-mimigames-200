@@ -1022,7 +1022,12 @@ export const CATALOG = [
     controls: 'Click the person', unit: 'pts',
   },
   {
-    id: 'corruption', n: 201, name: 'Corruption', tags: ['sandbox', 'glitch'],
+    id: 'orange-slash', n: 201, name: 'Orange Slash', tags: ['action', 'reflex'],
+    blurb: 'Oranges fly up from below. Hold the button and swipe through them to slash them in half. Slash a few in one go for a bonus, and chase the golden ones.',
+    controls: 'Hold the mouse button and swipe', unit: 'pts',
+  },
+  {
+    id: 'corruption', n: 202, name: 'Corruption', tags: ['sandbox', 'glitch'],
     blurb: 'A bonus game: a copy of the arcade menu and a corruption panel to wreck it with. Glitch it, scramble it, melt it, crash it. It is only a copy, so the real arcade is never touched.',
     controls: 'Click a tile to corrupt it (Shift-click repairs) · use the panel on the right · C hides it · Space corrupts a random tile',
     unit: 'tiles', sandbox: true,

@@ -65,7 +65,7 @@ for (const line of meta) {
 const marker = "  {\n    id: 'corruption'";
 if (!cat.includes(marker)) throw new Error('could not find the Corruption entry in the catalogue');
 cat = cat.replace(marker, () => entries + marker);
-cat = cat.replace(/id: 'corruption', n: \d+/, 'id: \'corruption\', n: 201');
+cat = cat.replace(/id: 'corruption', n: \d+/, 'id: \'corruption\', n: 202');
 const gm = "  'corruption':";
 if (!ch.includes(gm)) throw new Error('could not find the Corruption goals');
 ch = ch.replace(gm, () => goals + gm);

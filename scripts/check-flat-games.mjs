@@ -2020,4 +2020,29 @@ function aimAt(g, x, y) {
   check(g.game.found === 1 && g.game.score >= 10 && g.game.people.length === 28, 'crowd-search: the right person scores and the crowd grows');
 }
 
+// ---------- Orange Slash ----------
+{
+  const m = await import('../src/games/orange-slash.js');
+  check(m.slashHits(-2, 0, 2, 0, 0, 0.5, 1) && !m.slashHits(-2, 0, 2, 0, 0, 2, 1) && m.slashHits(0, 0, 0, 0, 0.5, 0, 1) && !m.slashHits(-5, 0, -3, 0, 0, 0, 1), 'orange-slash: a swipe hits a circle it passes through, and not one beside it or beyond its end');
+  const g = await boot('orange-slash');
+  g.game.spawnIn = 999;
+  const add = (x, y, gold = false) => { const o = g.game.disc(x, y, 1, 0xff8a1a); o.userData = { vx: 0, vy: 0, gold, spin: 0 }; g.game.oranges.push(o); return o; };
+  add(0, 2); add(3, 2);
+  aimAt(g, -2, 2); g.input.down = true; g.step(1);
+  aimAt(g, 5, 2); g.step(1); g.input.down = false; g.step(1);
+  check(g.game.sliced === 2 && g.game.oranges.length === 0 && g.game.halves.length === 4, 'orange-slash: one swipe slashes both oranges into halves');
+  check(g.game.score === 10 + 10 + 10, 'orange-slash: two in one swipe gives a bonus of 10', `score ${g.game.score}`);
+  const o = add(-6, 4, true);
+  aimAt(g, -6, 3); g.input.down = true; g.step(1); aimAt(g, -6, 5); g.step(1); g.input.down = false; g.step(1);
+  check(g.game.score === 30 + 50, 'orange-slash: a golden orange is worth 50', `score ${g.game.score}`);
+  g.input.down = false; add(0, 4); aimAt(g, -2, 4); g.step(1); aimAt(g, 2, 4); g.step(1);
+  check(g.game.sliced === 3, 'orange-slash: moving the mouse without holding the button slashes nothing');
+  g.game.oranges.forEach((x) => g.game.remove(x)); g.game.oranges = [];
+  const f = add(0, -8.4); f.userData.vy = -3;
+  g.step(30);
+  check(g.game.lives === 4, 'orange-slash: an orange that falls away costs a life');
+  g.game.lives = 1; const f2 = add(0, -8.4); f2.userData.vy = -3; g.step(30);
+  check(g.result.ended, 'orange-slash: the last life ends the run');
+}
+
 finish('flat games');

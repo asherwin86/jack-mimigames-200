@@ -145,6 +145,7 @@ export const GOALS = {
   'tiny-quest': [200, 400, 700],
   'dungeon-dash': [150, 300, 500],
   'crowd-search': [50, 120, 220],
+  'orange-slash': [200, 500, 1000],
   'corruption':       [3, 8, 20],
   'fruit-slice':      [15, 40, 90],
   'wrecking-ball':    [15, 40, 80],

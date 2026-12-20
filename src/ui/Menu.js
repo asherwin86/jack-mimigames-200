@@ -21,6 +21,9 @@ import { CHANGELOG } from '../changelog.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+/** How long the menu sits untouched before it fades away (one minute). */
+const IDLE_FADE_MS = 60000;
+
 export class Menu {
   constructor(root, onPlay, input) {
     this.root = root;
@@ -111,6 +114,9 @@ export class Menu {
               <button class="toggle" data-setting="compact" data-default="0" aria-pressed="${prefs.compact}">
                 <span class="dot"></span>Compact
               </button>
+              <button class="toggle" data-setting="autoHide" data-default="1" aria-pressed="${Settings.get('autoHide', true)}" title="After a minute with no mouse, keyboard or touch, the menu fades away and leaves only the 3D world. Move the mouse to bring it back.">
+                <span class="dot"></span>Fade menu when idle
+              </button>
               ${desktopHost() ? `<button class="host-btn" type="button" aria-haspopup="dialog" title="Let phones, tablets and other computers on your Wi-Fi play from this computer">&#128421; Host</button>` : ''}
               <button class="pc-btn" type="button" title="Play time limits, blocked games and more (needs a parent PIN)">&#128737; Parental controls</button>
               <button class="ad-btn" type="button" title="Admin console: Rocoins, commands, tools (needs the admin password)">&#128295; Admin</button>
@@ -193,6 +199,7 @@ export class Menu {
     this._syncAccountButton();
     this.setCoins(Rocoins.balance());
     this._startGamepadNav();
+    this._startIdleFade();
   }
 
   /** The coin button shows your Rocoin balance. */
@@ -245,6 +252,7 @@ export class Menu {
     else if (key === 'noSpin') menuEl?.classList.toggle('no-spin', on);
     else if (key === 'highContrast') menuEl?.classList.toggle('high-contrast', on);
     else if (key === 'compact') menuEl?.classList.toggle('compact', on);
+    else if (key === 'autoHide') this._wake?.();
   }
 
   /** The one game left in the results: say so, and open it after a moment unless the person keeps typing or presses Escape. */
@@ -413,6 +421,7 @@ export class Menu {
     const now = performance.now();
     const dt = Math.min(0.05, (now - (this._navT ?? now)) / 1000);
     this._navT = now;
+    if (this.input.gpButton(0) || this.input.gpButton(12) || this.input.gpButton(13) || Math.abs(this.input.gpAxis(0)) > 0.3 || Math.abs(this.input.gpAxis(1)) > 0.3) this._wake?.();
     if (!this.input.usingGamepadPointer) {
       this._scrollWithPad(dt, null);
       this._clearHover(); this._gpAHeld = false; return;
@@ -451,7 +460,40 @@ export class Menu {
     this._hoverEl = null;
   }
 
+  /** After a minute with no input the menu fades out and only the 3D world is left (the "Fade menu when idle"
+   *  setting, on by default). Any mouse move, click, key, scroll or touch brings it straight back. */
+  _startIdleFade() {
+    this._stopIdleFade();
+    const menuEl = this.root.querySelector('.menu');
+    if (!menuEl) return;
+    const wake = () => {
+      menuEl.classList.remove('faded');
+      document.body.classList.remove('menu-faded');
+      clearTimeout(this._idleT);
+      this._idleT = 0;
+      if (Settings.get('autoHide', true)) {
+        this._idleT = setTimeout(() => {
+          menuEl.classList.add('faded');
+          document.body.classList.add('menu-faded');
+        }, IDLE_FADE_MS);
+      }
+    };
+    this._wake = wake;
+    this._wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'];
+    for (const ev of this._wakeEvents) window.addEventListener(ev, wake, { passive: true });
+    wake();
+  }
+
+  _stopIdleFade() {
+    clearTimeout(this._idleT);
+    this._idleT = 0;
+    if (this._wake) for (const ev of this._wakeEvents) window.removeEventListener(ev, this._wake);
+    this._wake = null;
+    document.body.classList.remove('menu-faded');
+  }
+
   hide() {
+    this._stopIdleFade();
     this._cancelAuto();
     this._stopGamepadNav();
     this.root.innerHTML = '';

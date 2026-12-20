@@ -156,11 +156,11 @@ html, body {
   /* inline-block so the box hugs the text and turns about its own centre
      instead of sweeping through the full page width. */
   display: inline-block;
-  animation: title-spin 6s linear infinite;
+  animation: title-spin 6s ease-in-out infinite;
 }
 @keyframes title-spin {
-  from { transform: perspective(900px) rotateY(0deg); }
-  to   { transform: perspective(900px) rotateY(360deg); }
+  0%, 100% { transform: perspective(900px) rotateY(-28deg); }
+  50%      { transform: perspective(900px) rotateY(28deg); }
 }
 .menu-head h1 .red { color: var(--nin-red); }
 .menu-head h1 .blue { color: var(--nin-blue); }

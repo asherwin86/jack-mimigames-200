@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Prank remote</title>
+<style>
+  :root { --bg:#0b0e17; --panel:#10152a; --line:#3b4670; --text:#e8ecff; --muted:#8f98c8; --accent:#ff7a1a; --good:#39ff88; --bad:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, "Segoe UI", sans-serif; padding:14px; max-width:620px; margin-inline:auto; }
+  h1 { font-size:20px; margin:0 0 2px; color:var(--accent); }
+  .sub { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.1em; margin:0 0 6px; }
+  .note { color:var(--muted); font-size:13px; margin:0 0 12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  button, input[type=text] { background:#1b2140; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:11px 14px; font:inherit; }
+  input[type=text] { width:100%; }
+  button { cursor:pointer; } button:active { border-color:var(--accent); }
+  button.on { background:var(--accent); color:#1a0d02; border-color:var(--accent); font-weight:700; }
+  button.fx.active { background:#2d6cdf; border-color:#6aa0ff; }
+  button.danger { background:#5a0f1e; border-color:#ff4a5e; font-weight:700; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+  .row > input { flex:1; min-width:0; }
+  #status { font-size:13px; color:var(--muted); } #status.ok { color:var(--good); } #status.bad { color:var(--bad); }
+  #seen { font-size:13px; color:#ffd9b0; min-height:1.4em; }
+  #join input { text-transform:uppercase; letter-spacing:.25em; text-align:center; font-size:20px; max-width:11ch; }
+</style>
+</head>
+<body>
+  <h1>Prank remote</h1>
+  <p class="note">You are giving orders to a device that is pretending to be 100 Mimi Games.</p>
+
+  <div class="card" id="join">
+    <div class="sub">Your name (shown when you reveal the prank)</div>
+    <div class="row"><input id="name" type="text" maxlength="30" placeholder="a friend" autocomplete="off" /></div>
+    <div class="sub">Code</div>
+    <div class="row"><input id="code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC123" /><button id="go" class="on">Connect</button></div>
+    <div id="status"></div>
+  </div>
+
+  <div id="main" hidden>
+    <div class="card"><div class="sub">What it shows</div><div id="seen">Waiting…</div></div>
+
+    <div class="card">
+      <div class="sub">Open a game</div>
+      <div class="row"><input id="game" type="text" placeholder="e.g. snake, racing, tetris" autocomplete="off" /><button id="open" class="on">Open</button></div>
+      <div class="row"><button id="home">Back to the menu</button></div>
+    </div>
+
+    <div class="card">
+      <div class="sub">Say something (pops up on its screen)</div>
+      <div class="row"><input id="say" type="text" maxlength="140" placeholder="e.g. Your computer will restart in 10 seconds" autocomplete="off" /><button id="sayGo" class="on">Show</button></div>
+      <div class="sub" style="margin-top:10px">Type in its search box</div>
+      <div class="row"><input id="type" type="text" maxlength="40" placeholder="e.g. help me" autocomplete="off" /><button id="typeGo" class="on">Type</button></div>
+    </div>
+
+    <div class="card">
+      <div class="sub">Effects (tap again to turn off)</div>
+      <div class="row" id="fx"></div>
+      <div class="row"><button id="beep">Beep</button><button id="clear">Clear all effects</button></div>
+    </div>
+
+    <div class="card">
+      <div class="sub">The big finish</div>
+      <p class="note">It crashes. When it starts again it says <b>you</b> got it, and that the real 100 Mimi Games is safe.</p>
+      <div class="row"><button id="reveal" class="danger">Reveal the prank</button></div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var FX = [['flip', 'Upside down'], ['spin', 'Spin'], ['shake', 'Shake'], ['invert', 'Invert'], ['rainbow', 'Colours'], ['blur', 'Blur'], ['mirror', 'Mirror'], ['tiny', 'Tiny']];
+  var $ = function (id) { return document.getElementById(id); };
+  var BASE = location.origin + '/api/corrupt';
+  var q = new URLSearchParams(location.search);
+  var code = '', since = 0, alive = false, fxOn = {}, revealArmed = 0;
+
+  try { $('name').value = q.get('name') || localStorage.getItem('prank.remote.name') || ''; } catch (e) { $('name').value = q.get('name') || ''; }
+  $('code').value = (q.get('code') || '').toUpperCase();
+
+  function api(action, body) {
+    return fetch(BASE + '/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ code: code }, body)) })
+      .then(function (r) { return r.json(); });
+  }
+  function send(a, extra) {
+    return api('down', { msg: Object.assign({ t: 'prank', a: a, name: $('name').value.trim() }, extra || {}) })
+      .then(function (j) { if (!j.ok) setStatus(j.msg || 'not sent', 'bad'); return j; })
+      .catch(function () { setStatus('not sent: no connection', 'bad'); });
+  }
+  function setStatus(t, cls) { var s = $('status'); s.textContent = t; s.className = cls || ''; }
+
+  FX.forEach(function (f) {
+    var b = document.createElement('button');
+    b.className = 'fx'; b.textContent = f[1];
+    b.onclick = function () { fxOn[f[0]] = !fxOn[f[0]]; b.classList.toggle('active', fxOn[f[0]]); send('fx', { name: f[0], on: fxOn[f[0]] }); };
+    b.dataset.fx = f[0];
+    $('fx').appendChild(b);
+  });
+
+  function connect() {
+    code = $('code').value.trim().toUpperCase();
+    if (code.length !== 6) { setStatus('Type the 6-letter code from the other screen.', 'bad'); return; }
+    try { localStorage.setItem('prank.remote.name', $('name').value.trim()); } catch (e) {}
+    setStatus('Connecting…');
+    send('hello').then(function (j) {
+      if (!j || !j.ok) { setStatus((j && j.msg) || 'Could not connect. Check the code.', 'bad'); return; }
+      $('join').hidden = true; $('main').hidden = false; alive = true;
+      watch();
+    });
+  }
+  $('go').onclick = connect;
+  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') connect(); });
+
+  function watch() {
+    if (!alive) return;
+    api('watch', { since: since }).then(function (j) {
+      if (!j.ok) { $('seen').textContent = 'Disconnected.'; alive = false; return; }
+      since = j.last || since;
+      (j.msgs || []).forEach(function (m) { if (m.msg && m.msg.t === 'state') $('seen').textContent = m.msg.text || ''; });
+      if (j.closed) { $('seen').textContent = 'The other device ended the prank.'; alive = false; return; }
+      watch();
+    }).catch(function () { setTimeout(watch, 1500); });
+  }
+
+  $('open').onclick = function () { var v = $('game').value.trim(); if (v) send('open', { name: v }); };
+  $('game').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('open').click(); });
+  $('home').onclick = function () { send('home'); };
+  $('sayGo').onclick = function () { var v = $('say').value.trim(); if (v) send('say', { text: v }); };
+  $('typeGo').onclick = function () { var v = $('type').value.trim(); if (v) send('type', { text: v }); };
+  $('beep').onclick = function () { send('beep'); };
+  $('clear').onclick = function () { fxOn = {}; document.querySelectorAll('button.fx').forEach(function (b) { b.classList.remove('active'); }); send('clear'); };
+  $('reveal').onclick = function () {
+    var b = $('reveal');
+    if (Date.now() - revealArmed > 4000) { revealArmed = Date.now(); b.textContent = 'Tap again to reveal!'; setTimeout(function () { if (Date.now() - revealArmed >= 4000) b.textContent = 'Reveal the prank'; }, 4100); return; }
+    revealArmed = 0; b.textContent = 'Revealed';
+    send('reveal', { name: $('name').value.trim() });
+  };
+
+  if ($('code').value.length === 6) connect();
+})();
+</script>
+</body>
+</html>

@@ -9,6 +9,8 @@ import { LINKED, openLinked } from '../engine/LinkedGames.js';
 import { openParentalPanel } from './Parental.js';
 import { controlsOn, isBlocked, keepInside, timeLeftText } from '../engine/ParentalState.js';
 import { CATALOG, ALL_TAGS, TARGET } from '../games/catalog.js';
+import { Disguise, visibleCatalog } from '../engine/Disguise.js';
+import { openPrankDialog } from './PrankDialog.js';
 import { isImplemented } from '../games/index.js';
 import { Scores } from '../engine/Storage.js';
 import { Settings } from '../engine/Settings.js';
@@ -59,9 +61,9 @@ export class Menu {
     const settingsOpen = Settings.get('settingsOpen', false);
     const prefClasses = Object.entries(prefs).filter(([, on]) => on).map(([c]) => ` ${c}`).join('');
     this.root.innerHTML = `
-      <div class="menu${prefClasses}">
+      <div class="menu${prefClasses}${Disguise.on ? ' disguised' : ''}">
         <div class="menu-head">
-          <h1><span class="red">200</span> <span class="blue">Mimi</span> <span class="red">Games</span></h1>
+          <h1><span class="red">${Disguise.on ? 100 : 200}</span> <span class="blue">Mimi</span> <span class="red">Games</span></h1>
           <p>${this._tagline(Settings.get('seasonal', true))}</p>
 
           <div class="showcase">
@@ -127,6 +129,7 @@ export class Menu {
               </button>
               ${desktopHost() ? `<button class="host-btn" type="button" aria-haspopup="dialog" title="Let phones, tablets and other computers on your Wi-Fi play from this computer">&#128421; Host</button>` : ''}
               <button class="pc-btn" type="button" title="Play time limits, blocked games and more (needs a parent PIN)">&#128737; Parental controls</button>
+              <button class="pk-btn" type="button" title="Make this device look like 100 Mimi Games while your phone gives it orders">&#127917; Prank mode</button>
               <button class="ad-btn" type="button" title="Admin console: Rocoins, commands, tools (needs the admin password)">&#128295; Admin</button>
             </div>
           </div>
@@ -139,7 +142,7 @@ export class Menu {
     const $chips = this.root.querySelector('.chips');
     const $search = this.root.querySelector('input');
 
-    $chips.innerHTML = ['All', ...ALL_TAGS]
+    $chips.innerHTML = ['All', ...(Disguise.on ? [...new Set(visibleCatalog().flatMap((e) => e.tags))].sort() : ALL_TAGS)]
       .map((t) => `<button class="chip" data-tag="${t === 'All' ? '' : t}">${t}</button>`)
       .join('');
     $chips.onclick = (e) => {
@@ -176,6 +179,7 @@ export class Menu {
       if (e.target.closest('.bug-btn')) { openBugReport(); return; }
       if (e.target.closest('.switch-btn')) { switchToOtherArcade(); return; }
       if (e.target.closest('.pc-btn')) { openParentalPanel(); return; }
+      if (e.target.closest('.pk-btn')) { openPrankDialog(); return; }
       if (e.target.closest('.ad-btn')) { openAdminConsole(); return; }
       if (e.target.closest('.surprise-btn')) { this._surprise(); return; }
       const opener = e.target.closest('.settings-btn');
@@ -243,7 +247,9 @@ export class Menu {
   _tagline(seasonal) {
     const theme = null;   // 200 Mimi Games keeps its orange sky, so there is no seasonal tag
     const left = timeLeftText();
-    return `${CATALOG.length > TARGET ? `${TARGET} games + ${CATALOG.length - TARGET} bonus` : `${CATALOG.length} of ${TARGET} built`} &middot; every one rendered in 3D${theme ? ` &middot; <span class="season-tag">${theme.label}</span>` : ''}${left ? ` &middot; <span class="pc-left">${left}</span>` : ''}`;
+    const cat = visibleCatalog();
+    const target = Disguise.on ? 100 : TARGET;
+    return `${cat.length > target ? `${target} games + ${cat.length - target} bonus` : `${cat.length} of ${target} built`} &middot; every one rendered in 3D${theme ? ` &middot; <span class="season-tag">${theme.label}</span>` : ''}${left ? ` &middot; <span class="pc-left">${left}</span>` : ''}`;
   }
 
   /** Reflects the props setting on the button, for when Shift flips it. */
@@ -305,14 +311,14 @@ export class Menu {
     const inside = keepInside();
     const hideApps = controlsOn() && isInstalledCopy();
     return [
-      ...CATALOG.filter((e) => !isBlocked(e.id)).map((e) => ({ ...e, kind: 'game' })),
+      ...visibleCatalog().filter((e) => !isBlocked(e.id)).map((e) => ({ ...e, kind: 'game' })),
       ...LINKED.filter((e) => !(inside && e.kind === 'arcade') && !(hideApps && e.kind === 'page') && !isBlocked(e.id)),
     ];
   }
 
   /** "Surprise me": a game you may like, favouring ones you have not played. */
   _surprise() {
-    const pick = surprise(CATALOG.filter((e) => isImplemented(e.id) && !isBlocked(e.id)), { best: (id) => Scores.best(id) });
+    const pick = surprise(visibleCatalog().filter((e) => isImplemented(e.id) && !isBlocked(e.id)), { best: (id) => Scores.best(id) });
     if (pick) this.onPlay(pick.id);
   }
 
@@ -324,9 +330,9 @@ export class Menu {
       const ranked = findGames(q, this._findable(), { best: (id) => Scores.best(id) });
       found = new Map(ranked.map((r) => [r.entry.id, r.why]));
       const order = new Map(ranked.map((r, i) => [r.entry.id, i]));
-      list = CATALOG.filter((e) => found.has(e.id) && (!this.tag || e.tags.includes(this.tag))).sort((a, b) => order.get(a.id) - order.get(b.id));
+      list = visibleCatalog().filter((e) => found.has(e.id) && (!this.tag || e.tags.includes(this.tag))).sort((a, b) => order.get(a.id) - order.get(b.id));
     } else {
-      list = CATALOG.filter((e) => {
+      list = visibleCatalog().filter((e) => {
         if (this.tag && !e.tags.includes(this.tag)) return false;
         if (!q) return true;
         return (e.name + ' ' + e.blurb + ' ' + e.tags.join(' ')).toLowerCase().includes(q);

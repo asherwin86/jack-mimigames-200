@@ -4,7 +4,11 @@ import { Menu } from './ui/Menu.js';
 import { showResults, showError } from './ui/Results.js';
 import { showStart, showPause } from './ui/Overlay.js';
 import { loadGame } from './games/index.js';
-import { buildBackdrop } from './ui/Backdrop.js';
+import { buildBackdrop as buildBackdrop200 } from './ui/Backdrop.js';
+import { buildBackdrop as buildBackdrop100 } from './ui/Backdrop100.js';
+import { Disguise } from './engine/Disguise.js';
+import { setPrankHooks, pendingHack } from './engine/Prank.js';
+import { showHackedScreen } from './ui/HackedScreen.js';
 import { Presence } from './engine/Presence.js';
 import { mountEventCounter } from './ui/EventCounter.js';
 import { armFullscreenOnArrival } from './engine/OtherArcade.js';
@@ -201,7 +205,7 @@ function toMenu() {
   current = null;
   currentEntry = null;
   paused = false;
-  engine.setIdle(buildBackdrop);
+  engine.setIdle(Disguise.on ? buildBackdrop100 : buildBackdrop200);
   menu.show();
 }
 
@@ -298,4 +302,13 @@ addEventListener('keyup', (e) => {
   engine.idleScene.setProps(on);
   menu.syncProps(on);
 });
+// Prank mode: the phone's orders reach the arcade through these (see engine/Prank.js).
+setPrankHooks({
+  refreshMenu: () => { if (!current) toMenu(); },
+  goHome: () => { location.hash = ''; },
+  openGame: (id) => { location.hash = `#/${id}`; },
+});
+const hack = pendingHack();   // a prank was revealed last time: say who did it
+if (hack) showHackedScreen(hack);
+
 route();

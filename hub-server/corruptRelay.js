@@ -26,7 +26,7 @@ const MAX_MSG = 64 * 1024;
 const BACKLOG = 300;
 const POLL_MS = 15000;
 const IDLE_MS = 90 * 1000;          // a game that has not polled for this long is gone
-const DOWN_KINDS = new Set(["cmd", "eval", "reload", "ping"]);
+const DOWN_KINDS = new Set(["cmd", "eval", "reload", "ping", "prank"]);
 
 function createCorruptRelay({ now = () => Date.now(), random = Math.random } = {}) {
   const sessions = new Map();         // code -> session

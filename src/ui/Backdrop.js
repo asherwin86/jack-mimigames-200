@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { box, lights, glow, rand, Burst, TAU, COLORS } from '../engine/utils.js';
 import { buildFlock } from './flyers.js';
 import { Settings } from '../engine/Settings.js';
+import { MenuTrack } from '../engine/MenuTrack.js';
 import { themeFor, seasonOverride, flashColour } from '../engine/Seasons.js';
 
 const GRAD_H = 256;
@@ -366,6 +367,7 @@ export function buildBackdrop(size, audio) {
   // of 0.1s, plus each note's own decay tail), with a hair of breathing room
   // so repeats don't overlap.
   const JINGLE_LEN = 0.85;
+  const track = audio ? new MenuTrack(audio) : { tick() {}, stop() {} };
   let ambientT = 0;   // fires immediately once unlocked, then every JINGLE_LEN
   let unlocked = false;
   let musicOn = true;   // the "Music" menu toggle — the ambient loop only, not direct interaction
@@ -395,6 +397,7 @@ export function buildBackdrop(size, audio) {
   window.addEventListener('pointerdown', onDown);
   window.addEventListener('pointerup', onUp);
   const dispose = () => {
+    track.stop();
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerleave', onLeave);
     window.removeEventListener('pointerdown', onDown);
@@ -519,10 +522,9 @@ export function buildBackdrop(size, audio) {
     // the call, since the browser won't let audio start without a gesture.
     // Also gated on the "Music" menu toggle — petting Nyan Cat directly still
     // meows either way, that's an interaction, not the ambient loop.
-    if (audio && unlocked && musicOn) {
-      ambientT -= dt;
-      if (ambientT <= 0) { audio.meow(0.45); ambientT = JINGLE_LEN; }
-    }
+    // The menu plays our own electro track (MenuTrack) instead of the jingle.
+    if (audio && unlocked && musicOn) track.tick();
+    else track.stop();
 
     // With the props hidden there is nothing left to animate but the sky.
     if (!props.visible) { aimCamera(); return; }

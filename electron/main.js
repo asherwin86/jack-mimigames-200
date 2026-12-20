@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, safeStorage, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, powerMonitor, safeStorage, session, shell } from 'electron';
 import { spawn, execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import http from 'node:http';
@@ -262,6 +262,15 @@ app.on('second-instance', () => {
  * browser does, and remember the answer if the person ticks the box.
  * Everything else (the microphone for voice search, etc.) is allowed as before.
  */
+function setUpIdle() {
+  let locked = false;
+  powerMonitor.on('lock-screen', () => { locked = true; });
+  powerMonitor.on('unlock-screen', () => { locked = false; });
+  powerMonitor.on('suspend', () => { locked = true; });
+  powerMonitor.on('resume', () => { locked = false; });
+  ipcMain.handle('system:idle', () => ({ seconds: powerMonitor.getSystemIdleTime(), locked }));
+}
+
 function setUpPermissions() {
   const file = path.join(app.getPath('userData'), 'permissions.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; } };
@@ -304,6 +313,7 @@ function setUpPermissions() {
 
 app.whenReady().then(() => {
   setUpPermissions();
+  setUpIdle();
   setUpOtherApp();
   createWindow();
   setUpHost();

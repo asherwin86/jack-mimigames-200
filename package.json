@@ -38,9 +38,11 @@
     "server:hub": "node hub-server/server.js",
     "electron": "npm run build && node scripts/bundle-pvp.mjs && electron .",
     "dist:win": "npm run build && electron-builder --win --publish=never",
-    "release:win": "npm run build && node scripts/bundle-pvp.mjs && electron-builder --win --publish=always"
+    "release:win": "npm run build && node scripts/bundle-pvp.mjs && electron-builder --win --publish=always",
+    "check:presence": "node scripts/check-presence.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@simplewebauthn/server": "^13.3.3",
     "electron-updater": "^6.3.9",
     "peerjs": "^1.5.5",

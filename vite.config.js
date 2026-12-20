@@ -87,7 +87,7 @@ function precacheList() {
         }
       };
       try { walk(root); } catch { return; }
-      const skip = /\.(mp4|webm|map)$|^sw\.js$|^precache\.json$|^unity\//i;
+      const skip = /\.(mp4|webm|map)$|^sw\.js$|^precache\.json$|^unity\/|^mediapipe\//i;
       writeFileSync(join(root, 'precache.json'), JSON.stringify(['./', ...files.filter((f) => !skip.test(f))]));
       // Stamp the service worker with this build, so every deploy installs a fresh one (and drops the old cache).
       try {

@@ -5,6 +5,7 @@ import { showResults, showError } from './ui/Results.js';
 import { showStart, showPause } from './ui/Overlay.js';
 import { loadGame } from './games/index.js';
 import { buildBackdrop } from './ui/Backdrop.js';
+import { Presence } from './engine/Presence.js';
 import { mountEventCounter } from './ui/EventCounter.js';
 import { armFullscreenOnArrival } from './engine/OtherArcade.js';
 import { mountParental, notify } from './ui/Parental.js';
@@ -36,6 +37,7 @@ const touch = new TouchControls(document.getElementById('touch'));   // on-scree
 window.__mimiEngine = engine;   // handy for tests and debugging
 const menu = new Menu(uiRoot, (id) => { location.hash = `#/${id}`; }, engine.input);
 window.__mimiMenu = menu;
+window.__presenceModule = { Presence };
 // The toggle only ever applies to the menu backdrop, which is the idle scene.
 menu.onProps = (on) => engine.idleScene?.setProps?.(on);
 menu.onBlackSky = (on) => engine.idleScene?.setBlack?.(on);

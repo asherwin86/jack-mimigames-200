@@ -123,7 +123,7 @@ export class Menu {
                 <span class="dot"></span>Compact
               </button>
               <button class="toggle" data-cycle="fadeMode" aria-pressed="${fadeMode() !== 'off'}" title="${FADE_HELP}">
-                <span class="dot"></span><span class="cycle-label">${this._fadeLabel()}</span>
+                <span class="dot"></span><span class="cycle-text"><span class="cycle-label">${this._fadeLabel()}</span><small class="cycle-guess"></small></span>
               </button>
               ${desktopHost() ? `<button class="host-btn" type="button" aria-haspopup="dialog" title="Let phones, tablets and other computers on your Wi-Fi play from this computer">&#128421; Host</button>` : ''}
               <button class="pc-btn" type="button" title="Play time limits, blocked games and more (needs a parent PIN)">&#128737; Parental controls</button>
@@ -475,7 +475,7 @@ export class Menu {
     const mode = fadeMode();
     const name = FADE_MODES.find(([k]) => k === mode)[1];
     if (mode !== 'auto') return `Fade menu: ${name}`;
-    const note = { camera: 'camera', screen: 'screen idle', both: 'camera + screen', 'needs-permission': 'click to allow camera', denied: 'camera blocked, using timer', unavailable: 'no camera, using timer' }[this._autoSource] || 'using timer';
+    const note = { camera: this._presence?.method === 'model' ? 'camera AI' : 'camera', screen: 'screen idle', both: 'camera + screen', 'needs-permission': 'click to allow camera', denied: 'camera blocked, using timer', unavailable: 'no camera, using timer' }[this._autoSource] || 'using timer';
     return `Fade menu: Auto (${note})`;
   }
 
@@ -483,6 +483,8 @@ export class Menu {
     const btn = this.root.querySelector('[data-cycle="fadeMode"]');
     if (!btn) return;
     btn.querySelector('.cycle-label').textContent = this._fadeLabel();
+    const g = btn.querySelector('.cycle-guess');
+    if (g) g.textContent = fadeMode() === 'auto' && this._presence?.active ? `AI sees: ${this._presence.guess}` : '';
     btn.setAttribute('aria-pressed', String(fadeMode() !== 'off'));
   }
 
@@ -508,6 +510,7 @@ export class Menu {
   async _startAutoSources(ask) {
     const run = this._autoRun = (this._autoRun || 0) + 1;
     this._presence ??= new Presence();
+    this._presence.onChange = () => this._refreshFadeLabel();
     const [cam, idle] = await Promise.all([
       this._presence.start({ ask }),
       this._idleWatch ? { stop() {} } : watchScreenIdle(({ idle: i }) => {

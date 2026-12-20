@@ -679,3 +679,8 @@ body.menu-faded #fps, body.menu-faded #event-days { opacity: 0; transition: opac
 .try-chip:hover, .try-chip.gp-over { border-color: #6ee7ff; background: rgba(110,231,255,.16); }
 .find-note { margin: 6px 0 0; min-height: 0; text-align: center; font-size: 13px; color: #ffd166; font-weight: 700; display: none; }
 .find-note.on { display: block; }
+
+/* The fade setting shows what the camera AI currently sees under its name. */
+.menu-tools .toggle .cycle-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.menu-tools .toggle .cycle-guess { font-size: 11px; font-weight: 500; color: var(--muted); }
+.menu-tools .toggle .cycle-guess:empty { display: none; }

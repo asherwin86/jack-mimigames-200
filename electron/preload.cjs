@@ -6,6 +6,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 const info = ipcRenderer.sendSync('other-app:info') || { supported: false, name: '' };
 
 contextBridge.exposeInMainWorld('mimiDesktop', {
+  // How long since the last key or mouse movement anywhere on the computer, and whether it is locked (for the menu's Auto fade).
+  system: { idle: () => ipcRenderer.invoke('system:idle') },
   otherApp: {
     supported: !!info.supported,
     name: String(info.name || ''),

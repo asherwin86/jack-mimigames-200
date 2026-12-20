@@ -18,11 +18,19 @@ import { openAccountDialog } from './AccountDialog.js';
 import { openAdminConsole } from './AdminConsole.js';
 import { findGames, didYouMean, surprise } from '../engine/GameFinder.js';
 import { CHANGELOG } from '../changelog.js';
+import { Presence, watchScreenIdle } from '../engine/Presence.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** How long the menu sits untouched before it fades away (one minute). */
-const IDLE_FADE_MS = 60000;
+/** "Fade menu when idle" choices: the delay in seconds, or Auto (camera / screen idle). One minute is the default. */
+const FADE_MODES = [['off', 'Off'], ['30', '30 seconds'], ['60', '1 minute'], ['120', '2 minutes'], ['300', '5 minutes'], ['auto', 'Auto']];
+const fadeMode = () => {
+  const m = Settings.get('fadeMode', null);
+  if (m && FADE_MODES.some(([k]) => k === m)) return m;
+  return Settings.get('autoHide', true) === false ? 'off' : '60';   // from before there was a choice
+};
+const FADE_HELP = 'After this long with no mouse, keyboard or touch, the menu fades away and leaves only the 3D world. Move the mouse to bring it back. '
+  + 'Auto looks at what it can (your camera and the screen idle state, if you allow them) and fades the menu when you look away.';
 
 export class Menu {
   constructor(root, onPlay, input) {
@@ -114,8 +122,8 @@ export class Menu {
               <button class="toggle" data-setting="compact" data-default="0" aria-pressed="${prefs.compact}">
                 <span class="dot"></span>Compact
               </button>
-              <button class="toggle" data-setting="autoHide" data-default="1" aria-pressed="${Settings.get('autoHide', true)}" title="After a minute with no mouse, keyboard or touch, the menu fades away and leaves only the 3D world. Move the mouse to bring it back.">
-                <span class="dot"></span>Fade menu when idle
+              <button class="toggle" data-cycle="fadeMode" aria-pressed="${fadeMode() !== 'off'}" title="${FADE_HELP}">
+                <span class="dot"></span><span class="cycle-label">${this._fadeLabel()}</span>
               </button>
               ${desktopHost() ? `<button class="host-btn" type="button" aria-haspopup="dialog" title="Let phones, tablets and other computers on your Wi-Fi play from this computer">&#128421; Host</button>` : ''}
               <button class="pc-btn" type="button" title="Play time limits, blocked games and more (needs a parent PIN)">&#128737; Parental controls</button>
@@ -178,6 +186,8 @@ export class Menu {
         Settings.set('settingsOpen', !box.hidden);   // remembered, so it stays how you left it
         return;
       }
+      const cyc = e.target.closest('[data-cycle]');
+      if (cyc) { this._cycleFade(); return; }
       const btn = e.target.closest('.toggle');
       if (!btn) return;
       const key = btn.dataset.setting;
@@ -252,7 +262,6 @@ export class Menu {
     else if (key === 'noSpin') menuEl?.classList.toggle('no-spin', on);
     else if (key === 'highContrast') menuEl?.classList.toggle('high-contrast', on);
     else if (key === 'compact') menuEl?.classList.toggle('compact', on);
-    else if (key === 'autoHide') this._wake?.();
   }
 
   /** The one game left in the results: say so, and open it after a moment unless the person keeps typing or presses Escape. */
@@ -460,35 +469,130 @@ export class Menu {
     this._hoverEl = null;
   }
 
-  /** After a minute with no input the menu fades out and only the 3D world is left (the "Fade menu when idle"
-   *  setting, on by default). Any mouse move, click, key, scroll or touch brings it straight back. */
-  _startIdleFade() {
-    this._stopIdleFade();
+  /* ------------------------------------------------------- fade when idle */
+
+  _fadeLabel() {
+    const mode = fadeMode();
+    const name = FADE_MODES.find(([k]) => k === mode)[1];
+    if (mode !== 'auto') return `Fade menu: ${name}`;
+    const note = { camera: 'camera', screen: 'screen idle', both: 'camera + screen', 'needs-permission': 'click to allow camera', denied: 'camera blocked, using timer', unavailable: 'no camera, using timer' }[this._autoSource] || 'using timer';
+    return `Fade menu: Auto (${note})`;
+  }
+
+  _refreshFadeLabel() {
+    const btn = this.root.querySelector('[data-cycle="fadeMode"]');
+    if (!btn) return;
+    btn.querySelector('.cycle-label').textContent = this._fadeLabel();
+    btn.setAttribute('aria-pressed', String(fadeMode() !== 'off'));
+  }
+
+  /** Clicking the setting steps through Off, 30 seconds, 1 minute, 2, 5 minutes and Auto. */
+  _cycleFade() {
+    const cur = fadeMode();
+    if (cur === 'auto' && this._autoSource === 'needs-permission') { this._setFadeMode('auto', true); return; }   // ask again
+    const i = FADE_MODES.findIndex(([k]) => k === cur);
+    this._setFadeMode(FADE_MODES[(i + 1) % FADE_MODES.length][0], true);
+  }
+
+  _setFadeMode(mode, fromClick = false) {
+    Settings.set('fadeMode', mode);
+    this._autoSource = null;
+    this._refreshFadeLabel();
+    if (mode === 'auto') this._startAutoSources(fromClick);
+    else this._stopAutoSources();
+    this._wake?.();
+  }
+
+  /** Auto: start whichever of the camera and the screen idle state we are allowed to use.
+   *  `ask` (a real click) lets the browser show its permission prompt; otherwise only what was already allowed starts. */
+  async _startAutoSources(ask) {
+    const run = this._autoRun = (this._autoRun || 0) + 1;
+    this._presence ??= new Presence();
+    const [cam, idle] = await Promise.all([
+      this._presence.start({ ask }),
+      this._idleWatch ? { stop() {} } : watchScreenIdle(({ idle: i }) => {
+        this._screenIdle = i;
+        if (!i && this._faded) this._setFaded(false);
+      }, { ask }),
+    ]);
+    if (run !== this._autoRun || fadeMode() !== 'auto' || !this._wake) {     // switched away (or the menu closed) meanwhile
+      this._presence.stop();
+      if (idle?.stop) idle.stop();
+      return;
+    }
+    if (idle && idle.stop && !this._idleWatch) this._idleWatch = idle;
+    const haveCam = cam === 'on';
+    const haveScreen = !!this._idleWatch;
+    this._autoSource = haveCam && haveScreen ? 'both' : haveCam ? 'camera' : haveScreen ? 'screen' : cam;
+    this._refreshFadeLabel();
+  }
+
+  _stopAutoSources() {
+    this._autoRun = (this._autoRun || 0) + 1;
+    this._presence?.stop();
+    this._idleWatch?.stop();
+    this._idleWatch = null;
+    this._screenIdle = false;
+  }
+
+  _setFaded(on) {
     const menuEl = this.root.querySelector('.menu');
     if (!menuEl) return;
-    const wake = () => {
-      menuEl.classList.remove('faded');
-      document.body.classList.remove('menu-faded');
+    this._faded = on;
+    menuEl.classList.toggle('faded', on);
+    document.body.classList.toggle('menu-faded', on);
+  }
+
+  /** After a while with no input the menu fades out and only the 3D world is left (the "Fade menu when idle"
+   *  setting: 1 minute unless you choose otherwise). Any mouse move, click, key, scroll or touch brings it
+   *  straight back. In Auto it also fades when the camera no longer sees you looking at the screen. */
+  _startIdleFade() {
+    this._stopIdleFade();
+    if (!this.root.querySelector('.menu')) return;
+    this._lastInput = performance.now();
+    const arm = () => {
       clearTimeout(this._idleT);
       this._idleT = 0;
-      if (Settings.get('autoHide', true)) {
-        this._idleT = setTimeout(() => {
-          menuEl.classList.add('faded');
-          document.body.classList.add('menu-faded');
-        }, IDLE_FADE_MS);
-      }
+      const mode = fadeMode();
+      if (mode !== 'off' && mode !== 'auto') this._idleT = setTimeout(() => this._setFaded(true), Number(mode) * 1000);
+    };
+    const wake = () => {
+      this._lastInput = performance.now();
+      if (this._faded) this._setFaded(false);
+      arm();
     };
     this._wake = wake;
     this._wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'];
     for (const ev of this._wakeEvents) window.addEventListener(ev, wake, { passive: true });
-    wake();
+
+    // Auto checks twice a second: who is there, and for how long has nobody touched anything?
+    this._autoT = setInterval(() => {
+      if (fadeMode() !== 'auto') return;
+      const sinceInput = performance.now() - this._lastInput;
+      const cam = this._presence?.active ? this._presence : null;
+      if (cam) {
+        const away = cam.awayFor() >= cam.awayAfter;
+        if (this._faded && !away) this._setFaded(false);                      // they looked back
+        else if (!this._faded && away && sinceInput > 8000) this._setFaded(true);
+      } else if (this._idleWatch) {
+        if (this._screenIdle && !this._faded) this._setFaded(true);
+      } else if (sinceInput >= 60000 && !this._faded) this._setFaded(true);   // nothing to look at: a minute, like the default
+    }, 500);
+
+    this._faded = false;
+    if (fadeMode() === 'auto') this._startAutoSources(false);
+    arm();
   }
 
   _stopIdleFade() {
     clearTimeout(this._idleT);
     this._idleT = 0;
+    this._stopAutoSources();
+    clearInterval(this._autoT);
+    this._autoT = 0;
     if (this._wake) for (const ev of this._wakeEvents) window.removeEventListener(ev, this._wake);
     this._wake = null;
+    this._faded = false;
     document.body.classList.remove('menu-faded');
   }
 

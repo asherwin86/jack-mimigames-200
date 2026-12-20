@@ -48,18 +48,19 @@ export function buildBackdrop(size, audio) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   scene.background = tex;
-  scene.fog = new THREE.Fog(0x4a2a12, 70, 240);
+  const FOG = 0xc9742c;   // a warm haze over the distance
+  scene.fog = new THREE.Fog(FOG, 150, 560);
 
   lights(scene, { sky: 0xffffff, groundCol: 0x2a2340, intensity: 1.05 });
 
-  const camera = new THREE.PerspectiveCamera(55, size.w / size.h, 0.1, 300);
+  const camera = new THREE.PerspectiveCamera(55, size.w / size.h, 0.1, 700);
   camera.position.set(0, 2, 26);
 
   // Everything in the world hangs off this group: one flag hides the lot and
   // leaves the orange sky.
   const props = new THREE.Group();
   scene.add(props);
-  const world = buildWorld(props);
+  const world = buildWorld(props, camera);
 
   let unlocked = false;
   let musicOn = true;   // the "Music" menu toggle
@@ -83,7 +84,7 @@ export function buildBackdrop(size, audio) {
 
   /** The slow lateral sway; runs whether or not the props are showing. */
   const aimCamera = () => {
-    camera.position.x = Math.sin(t * 0.12) * 3;
+    camera.position.set(Math.sin(t * 0.12) * 3, 2, 26);
     camera.lookAt(0, 0, -20);
   };
 
@@ -91,6 +92,7 @@ export function buildBackdrop(size, audio) {
   const setBlack = (on) => {
     blackSky = !!on;
     scene.background = blackSky ? new THREE.Color(0x05060a) : tex;
+    scene.fog.color.setHex(blackSky ? 0x05060a : FOG);
   };
 
   const update = (dt) => {
@@ -101,12 +103,9 @@ export function buildBackdrop(size, audio) {
     repaint -= dt;
     if (repaint <= 0) {
       repaint = 1 / 24;
-      if (blackSky) {
-        scene.fog.color.setHex(0x05060a);
-      } else {
+      if (!blackSky) {
         paintSky(shift);
         tex.needsUpdate = true;
-        scene.fog.color.setHSL(((shift + 180) % 360) / 360, 0.35, 0.16);
       }
     }
 
@@ -114,8 +113,10 @@ export function buildBackdrop(size, audio) {
     if (audio && unlocked && musicOn) track.tick();
     else track.stop();
 
+    // The world moves the camera itself (it flies over the scenes); with the
+    // props hidden the camera just rests on the plain sky.
     if (props.visible) world.update(dt, t);
-    aimCamera();
+    else aimCamera();
   };
 
   /** Shows or hides the whole world. Persisted by the menu toggle. */

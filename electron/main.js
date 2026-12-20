@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, session, shell } from 'electron';
 import { spawn, execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import http from 'node:http';
@@ -255,7 +255,55 @@ app.on('second-instance', () => {
   win.focus();
 });
 
+
+/**
+ * The camera and the system idle state are only used for the menu's "Auto"
+ * fade. Electron would hand them over silently, so ask first, the way a
+ * browser does, and remember the answer if the person ticks the box.
+ * Everything else (the microphone for voice search, etc.) is allowed as before.
+ */
+function setUpPermissions() {
+  const file = path.join(app.getPath('userData'), 'permissions.json');
+  const read = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; } };
+  const remember = (key, value) => { try { fs.writeFileSync(file, JSON.stringify({ ...read(), [key]: value })); } catch { /* not saved: asked again next time */ } };
+  const keyFor = (permission, details) => {
+    if (permission === 'idle-detection') return 'screen';
+    if (permission === 'media' && (details?.mediaTypes?.includes('video') || details?.mediaType === 'video')) return 'camera';
+    return null;
+  };
+  const asked = new Map();   // one question at a time per kind
+  session.defaultSession.setPermissionCheckHandler((_wc, permission, _origin, details) => {
+    const key = keyFor(permission, details);
+    return key ? read()[key] === true : true;
+  });
+  session.defaultSession.setPermissionRequestHandler(async (_wc, permission, callback, details) => {
+    const key = keyFor(permission, details);
+    if (!key) { callback(true); return; }
+    const saved = read()[key];
+    if (saved !== undefined) { callback(saved === true); return; }
+    if (!asked.has(key)) {
+      asked.set(key, dialog.showMessageBox(win ?? undefined, {
+        type: 'question',
+        buttons: ['Allow', 'Not now'],
+        defaultId: 0,
+        cancelId: 1,
+        title: '200 Mimi Games',
+        message: key === 'camera' ? 'Let 200 Mimi Games use your camera?' : 'Let 200 Mimi Games see when the computer is idle?',
+        detail: key === 'camera'
+          ? 'It is only used for the menu\'s "Auto" fade, to notice when nobody is looking at the screen. The picture is checked on this computer and thrown away: it is never saved, shown or sent anywhere, and the camera turns off when Auto is not in use.'
+          : 'It is only used for the menu\'s "Auto" fade: whether the mouse and keyboard have been left alone, or the screen is locked. Nothing is saved or sent anywhere.',
+        checkboxLabel: 'Remember my answer',
+      }).finally(() => asked.delete(key)));
+    }
+    const { response, checkboxChecked } = await asked.get(key);
+    const allow = response === 0;
+    if (checkboxChecked) remember(key, allow);
+    callback(allow);
+  });
+}
+
 app.whenReady().then(() => {
+  setUpPermissions();
   setUpOtherApp();
   createWindow();
   setUpHost();

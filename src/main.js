@@ -35,6 +35,7 @@ const engine = new Engine(canvas, hudRoot);
 const touch = new TouchControls(document.getElementById('touch'));   // on-screen pad/buttons on touch devices
 window.__mimiEngine = engine;   // handy for tests and debugging
 const menu = new Menu(uiRoot, (id) => { location.hash = `#/${id}`; }, engine.input);
+window.__mimiMenu = menu;
 // The toggle only ever applies to the menu backdrop, which is the idle scene.
 menu.onProps = (on) => engine.idleScene?.setProps?.(on);
 menu.onBlackSky = (on) => engine.idleScene?.setBlack?.(on);

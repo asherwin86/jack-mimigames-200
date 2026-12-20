@@ -17,32 +17,54 @@ const mockAudio = { muted: false, unlock() {}, _ensure: () => null, meow() {} };
 const bd = buildBackdrop({ w: W, h: H }, mockAudio);
 const { world } = bd;
 
-check('world has traffic, aeroplanes and giant signs', world.count.cars === 42 && world.count.planes === 9 && world.count.signs === 8, JSON.stringify(world.count));
+check('three places: highway, coast, in the air', world.count.scenes === 3, JSON.stringify(world.count));
+check('highway has traffic, coast has boats and cars', world.count.traffic === 36 && world.count.boats === 20, JSON.stringify(world.count));
 
 const meshes = [];
 bd.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
 check('plenty of things in the scene', meshes.length > 300, `${meshes.length} meshes`);
-const signTextures = new Set(meshes.map((m) => m.material.map).filter(Boolean));
-check('every sign uses one of the shared textures', signTextures.size >= 6 && signTextures.size <= 8, `${signTextures.size}`);
 
-const boards = [];
-bd.scene.traverse((o) => { if (o.isGroup && o.parent?.position.y === -14 && o.position.y > 15) boards.push(o); });
-const spin0 = boards.map((b) => b.rotation.y);
-for (let i = 0; i < 600; i++) bd.update(DT);
-const turning = world.group.children.filter((o) => o.isGroup && o.children.length === 2).length;
-check('giant signs exist and turn', turning === 8, `${turning} signs`);
+// Only the banners and the aeroplane in the air carry the name: a handful of sign materials, not hundreds of signs.
+const signed = meshes.filter((m) => m.material.map && m.material.map.image);
+check('the name is only on planes and banners', signed.length > 0 && signed.length < 40, `${signed.length} sign meshes`);
+
+// Fading between places: stay, fade to black, switch, fade up.
+world.goTo(0);
+check('starts black and fades up', world.fade === 1 && world.phase === 'in');
+let sawBlack = false, sawShow = false, sawSwitch = false;
+let lastScene = world.scene;
+for (let i = 0; i < 60 * 40; i++) {
+  bd.update(DT);
+  if (world.phase === 'show' && world.fade === 0) sawShow = true;
+  if (sawShow && world.fade >= 0.999) sawBlack = true;
+  if (world.scene !== lastScene) { sawSwitch = true; lastScene = world.scene; }
+}
+check('shows the place with no veil', sawShow);
+check('fades completely to black before changing place', sawBlack);
+check('moves on to the next place', sawSwitch && world.scene === 1, `scene ${world.scene}`);
+
+for (const i of [0, 1, 2]) {
+  world.goTo(i);
+  world.scenes[i].flyover?.force();
+  for (let k = 0; k < 60 * 20; k++) bd.update(DT);
+}
+let planeSeen = false;
+world.goTo(0);
+world.scenes[0].flyover.force();
+for (let k = 0; k < 60 * 3; k++) { bd.update(DT); planeSeen ||= world.scenes[0].flyover.active; }
+check('an aeroplane with a banner flies over now and then', planeSeen);
 
 let bad = 0;
 bd.scene.traverse((o) => {
   const p = o.position;
   if (![p.x, p.y, p.z, o.rotation.x, o.rotation.y, o.rotation.z].every(Number.isFinite)) bad++;
 });
-check('no bad numbers after 10 seconds', bad === 0, `${bad}`);
+check('no bad numbers after running every place', bad === 0, `${bad}`);
 
-for (let i = 0; i < 60 * 120; i++) bd.update(DT);
-let far = 0;
-for (const o of world.group.children) if (o.isGroup && Math.abs(o.position.x) > 230) far++;
-check('cars and aeroplanes wrap round instead of flying off forever', far === 0, `${far} strays`);
+for (let i = 0; i < 60 * 90; i++) bd.update(DT);
+const hw = world.scenes[0];
+const strays = hw.cars.filter((c) => c.car.position.z > 71 || c.car.position.z < -251).length;
+check('traffic wraps round instead of driving off forever', strays === 0, `${strays}`);
 
 const cam0 = bd.camera.position.x;
 for (let i = 0; i < 300; i++) bd.update(DT);

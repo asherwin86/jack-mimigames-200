@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { lights } from '../engine/utils.js';
 import { buildWorld } from './World200.js';
 import { Settings } from '../engine/Settings.js';
+import { buildChristmas, isChristmas } from './Christmas.js';
 import { MenuTrack } from '../engine/MenuTrack.js';
 import { themeFor, seasonOverride, flashColour } from '../engine/Seasons.js';
 
@@ -55,6 +56,9 @@ export function buildBackdrop(size, audio) {
 
   const camera = new THREE.PerspectiveCamera(55, size.w / size.h, 0.1, 700);
   camera.position.set(0, 2, 26);
+  const christmas = buildChristmas(scene, camera);
+  const showChristmas = (on) => christmas.setVisible(on && isChristmas(new Date(), seasonOverride()));
+  showChristmas(Settings.get('seasonal', true));
 
   // Everything in the world hangs off this group: one flag hides the lot and
   // leaves the orange sky.
@@ -71,6 +75,7 @@ export function buildBackdrop(size, audio) {
   window.addEventListener('pointerdown', onDown);
   window.addEventListener('keydown', onDown);
   const dispose = () => {
+    christmas.dispose();
     track.stop();
     world.dispose();
     window.removeEventListener('pointerdown', onDown);
@@ -98,6 +103,7 @@ export function buildBackdrop(size, audio) {
   const update = (dt) => {
     t += dt;
     skyTime = t;
+    christmas.update(dt, t);
 
     shift = (shift + dt * 16) % 360;
     repaint -= dt;
@@ -125,7 +131,7 @@ export function buildBackdrop(size, audio) {
   setBlack(Settings.get('bgBlack', false));
   const setMusic = (on) => { musicOn = !!on; };
   setMusic(Settings.get('music', true));
-  const setSeasonal = () => { theme = null; paintSky(shift); tex.needsUpdate = true; };
+  const setSeasonal = (on) => { showChristmas(on); theme = null; paintSky(shift); tex.needsUpdate = true; };
 
-  return { scene, camera, update, dispose, setProps, setBlack, setMusic, setSeasonal, theme: () => theme, world };
+  return { scene, camera, update, dispose, setProps, setBlack, setMusic, setSeasonal, christmas, theme: () => theme, world };
 }

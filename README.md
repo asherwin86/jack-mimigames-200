@@ -1,12 +1,10 @@
 # 200 Mimi Games
 
-**Play now: [mimi-games-200.onrender.com](https://mimi-games-200.onrender.com/)**
+**[Download for Windows](https://github.com/asherwin86/jack-mimigames-200/releases/latest/download/200-Mimi-Games-Setup.exe)** (free, and it keeps itself up to date)
 
-A 3D mini-game arcade in the browser: one engine, one hub, and a catalogue that
-grows toward 100 games. Built with [Three.js](https://threejs.org) and Vite.
+A 3D mini-game arcade: one engine, one hub, and 200 games. Built with [Three.js](https://threejs.org) and Vite.
 
-**21 of 100 games are built**, including a voxel sandbox. The engine, hub, scoring and lazy-loading are
-finished — remaining work is authoring games against the API below.
+**All 200 games are built**, plus two bonus games (Orange Slash and Corruption) and including a voxel sandbox.
 
 ```bash
 npm install
@@ -132,8 +130,8 @@ It is landscape and full-screen, shows up in the Android TV launcher too (banner
 on-screen thumb-stick and buttons (`src/ui/TouchControls.js` — a per-game table; tap/drag games need no pad). A controller
 or a TV remote works as on desktop. Only sign-in, cloud worlds, multiplayer and the daily online bits need a connection.
 
-`.github/workflows/android.yml` builds a signed release APK for every version tag and attaches it to the GitHub release as
-`200-Mimi-Games.apk` (it can also be run by hand from the Actions tab). The signing key lives in the repository secrets
+No release has an APK yet: this repository has no signing key, so `.github/workflows/android.yml` only runs by hand from the Actions
+tab, and `HAS_ANDROID` in `src/engine/Install.js` keeps the download button hidden. It would build `200-Mimi-Games.apk`. The key goes in the repository secrets
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` — keep a backup, because an update only installs
 over an existing copy if it is signed with the same key. The version code follows the tag (v1.0.29 → 10029). To build locally
 you need JDK 21 and the Android SDK: `npm run build && npx cap sync android && cd android && ./gradlew assembleRelease`.

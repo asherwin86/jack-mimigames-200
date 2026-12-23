@@ -5,6 +5,8 @@
 export const RELEASES = 'https://github.com/asherwin86/jack-mimigames-200/releases/latest/download';
 export const WINDOWS_URL = `${RELEASES}/200-Mimi-Games-Setup.exe`;
 export const ANDROID_URL = `${RELEASES}/200-Mimi-Games.apk`;
+/** Is there an APK on the releases page? Not yet (no signing key in this repository), so the Android download is not offered. */
+export const HAS_ANDROID = false;
 
 let deferred = null;
 const listeners = new Set();

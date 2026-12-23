@@ -1,4 +1,4 @@
-import { WINDOWS_URL, ANDROID_URL, platform, canPromptInstall, promptInstall } from '../engine/Install.js';
+import { WINDOWS_URL, ANDROID_URL, HAS_ANDROID, platform, canPromptInstall, promptInstall } from '../engine/Install.js';
 
 /**
  * The "Get the app" window on the website: download the Windows app or the Android app, or install the site straight
@@ -39,9 +39,9 @@ export function openInstallDialog() {
       { id: 'android', title: 'Android app (APK)', note: 'Works fully offline, with on-screen touch controls and controller support (phones, tablets, Android TV). After downloading, open it and allow "install unknown apps" for your browser when Android asks.',
         button: `<a class="acct-btn primary" href="${ANDROID_URL}" rel="noopener">Download APK</a>` },
       { id: 'web', title: 'Install from the browser', note: web.note, button: web.button },
-    ];
+    ].filter((c) => c.id !== 'android' || HAS_ANDROID);
     // Put what fits this device first.
-    const first = here === 'windows' ? 'windows' : here === 'android' ? 'android' : 'web';
+    const first = here === 'windows' ? 'windows' : here === 'android' && HAS_ANDROID ? 'android' : 'web';
     list.sort((a, b) => (a.id === first ? -1 : b.id === first ? 1 : 0));
     return list.map((c, i) => `
       <div class="inst-card${i === 0 ? ' best' : ''}">

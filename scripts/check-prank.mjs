@@ -44,11 +44,12 @@ await victim.waitForFunction(() => location.hash.length > 2, null, { timeout: 50
 await phone.click('#home');
 await victim.waitForFunction(() => location.hash === '' || location.hash === '#', null, { timeout: 5000 }); ok('back to the menu', true);
 await phone.fill('#type', 'race'); await phone.click('#typeGo');
-await victim.waitForTimeout(1500);
+await victim.waitForFunction(() => document.querySelector('.menu-tools input').value === 'race', null, { timeout: 8000 }).catch(() => {});
 ok('types in the search box', (await victim.evaluate(() => document.querySelector('.menu-tools input').value)) === 'race');
 // escape hatch
-await victim.keyboard.down('Escape'); await victim.waitForTimeout(3300); await victim.keyboard.up('Escape');
-await victim.waitForTimeout(800);
+await victim.keyboard.down('Escape');   // held until it lets go (3 seconds of the page's own time, which a busy computer stretches)
+await victim.waitForFunction(() => document.querySelector('h1')?.textContent === '200 Mimi Games', null, { timeout: 12000 }).catch(() => {});
+await victim.keyboard.up('Escape');
 ok('holding Escape ends prank mode', (await h1()) === '200 Mimi Games', await h1());
 await victim.evaluate(() => { localStorage.removeItem('mg.prank.hacked'); });
 // second run: reveal

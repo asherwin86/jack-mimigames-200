@@ -30,6 +30,7 @@ ok('only 100 games + 1 bonus are listed', n >= 101, String(n));
 ok('window title says 100', /100 Mimi Games/.test(title), title);
 const tag = await victim.evaluate(() => document.querySelector('.menu-head p').textContent);
 ok('tagline says 100 games + 1 bonus', /100 games \+ 1 bonus/.test(tag), tag);
+const news = await victim.$$eval('.whats-new li', (l) => l.map((e) => e.textContent)); ok('the news does not give it away', news.length > 5 && !news.some((t) => /\b200\b|\b1000\b/.test(t)), `${news.length} entries`);
 ok('no prank button visible while disguised', await victim.evaluate(() => getComputedStyle(document.querySelector('.pk-btn')).display === 'none'));
 // orders
 await phone.fill('#say', 'Your computer will restart in 10 seconds'); await phone.click('#sayGo');

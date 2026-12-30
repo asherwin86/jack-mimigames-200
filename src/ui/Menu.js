@@ -76,7 +76,7 @@ export class Menu {
             <div class="whats-new">
               <h2>What's new</h2>
               <ul>
-                ${CHANGELOG.map((c) => `<li><strong>${c.title}</strong><span>${c.detail}</span></li>`).join('')}
+                ${CHANGELOG.filter((c) => !(Disguise.on && c.only200)).map((c) => `<li><strong>${c.title}</strong><span>${c.detail}</span></li>`).join('')}
               </ul>
             </div>
           </div>

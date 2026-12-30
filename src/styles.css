@@ -154,6 +154,14 @@ html, body {
 /* Left alone for a minute: the menu fades out and only the 3D world shows. */
 #ui > .menu.faded { opacity: 0; pointer-events: none; transition: opacity 3s ease; }
 body.menu-faded #fps, body.menu-faded #event-days { opacity: 0; transition: opacity 3s ease; }
+/* Hidden with H: at once, and it stays away until you bring it back. */
+body.menu-hidden #ui > .menu.faded, body.menu-hidden #fps, body.menu-hidden #event-days { transition-duration: .35s; }
+.show-menu {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 45; display: none; align-items: center; gap: 8px; cursor: pointer;
+  padding: 10px 18px; border-radius: 999px; font: 600 14px var(--font); color: #fff; background: rgba(8, 12, 20, .72); border: 1px solid rgba(255, 255, 255, .35); opacity: 0; transition: opacity .3s ease;
+}
+body.menu-hidden .show-menu { display: inline-flex; }
+.show-menu.peep, .show-menu:hover, .show-menu:focus-visible, .show-menu.gp-hover { opacity: 1; }
 .menu-head { padding: 54px 32px 26px; text-align: center; }
 .menu-head h1 {
   margin: 0; font-size: clamp(34px, 6vw, 58px); letter-spacing: -1.5px;
@@ -194,7 +202,7 @@ body.menu-faded #fps, body.menu-faded #event-days { opacity: 0; transition: opac
 .menu-tools .toggle[aria-pressed="true"] .dot {
   background: var(--accent); box-shadow: 0 0 9px var(--accent);
 }
-.menu-tools .toggle kbd {
+.menu-tools .toggle kbd, .set-btn kbd, .show-menu kbd {
   font: 700 10px/1 ui-monospace, Menlo, Consolas, monospace;
   color: var(--muted); border: 1px solid var(--line); border-radius: 5px;
   padding: 3px 5px; background: rgba(255,255,255,.05);
@@ -224,7 +232,7 @@ body.menu-faded #fps, body.menu-faded #event-days { opacity: 0; transition: opac
   letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
 }
 .menu-tools .settings-box .toggle { border-radius: 12px; justify-content: flex-start; padding: 9px 12px; white-space: nowrap; }
-.menu-tools .settings-box .toggle kbd { margin-left: auto; }
+.menu-tools .settings-box .toggle kbd, .set-btn kbd { margin-left: auto; }
 .menu.high-contrast .menu-tools .settings-box { background: #000; border-color: #fff; }
 .menu.compact .menu-tools .settings-box { padding: 10px; gap: 6px; }
 
@@ -585,8 +593,8 @@ body.menu-faded #fps, body.menu-faded #event-days { opacity: 0; transition: opac
 .tile.linked .pb { margin-left: auto; color: #ffc861; font-weight: 700; }
 
 /* ---------- Parental controls ---------- */
-.menu-tools .settings-box .pc-btn { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; background: rgba(255,255,255,.05); border: 1px solid var(--line); color: var(--muted); border-radius: 12px; padding: 9px 12px; font: 600 13px var(--font); white-space: nowrap; }
-.menu-tools .settings-box .pc-btn:hover, .pc-btn.gp-hover { color: var(--text); border-color: var(--accent, #6ee7ff); }
+.menu-tools .settings-box .set-btn { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; background: rgba(255,255,255,.05); border: 1px solid var(--line); color: var(--muted); border-radius: 12px; padding: 9px 12px; font: 600 13px var(--font); white-space: nowrap; }
+.menu-tools .settings-box .set-btn:hover, .menu-tools .settings-box .set-btn.gp-hover { color: var(--text); border-color: var(--accent, #6ee7ff); }
 .menu.keep-inside .switch-btn, .menu.keep-inside .install-btn, .menu.keep-inside .account-btn, .menu.keep-inside .bug-btn { display: none; }
 .tile.blocked { opacity: .45; cursor: not-allowed; background: linear-gradient(160deg, #3a4258, #232a3d); }
 .tile.blocked:hover { border-color: var(--line); box-shadow: none; }
@@ -770,9 +778,11 @@ body.tree-held, body.tree-held * { cursor: grabbing !important; user-select: non
   font: 800 34px/1.1 var(--font); color: #4a2500; background: linear-gradient(#fff3b0, #ffc21a); border: 2px solid #fff;
   box-shadow: 0 0 34px rgba(255, 205, 70, .9); animation: xmas-admin-pop .5s cubic-bezier(.2, 1.6, .4, 1);
 }
-.xmas-admin.no { font-size: 16px; }
+.xmas-admin.no { font-size: 16px; white-space: nowrap; }
 @keyframes xmas-admin-pop { from { transform: translate(-50%, 40%) scale(0); } }
-.menu-tools .settings-box .ad-btn.gift { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; background: linear-gradient(#fff3b0, #ffc21a); color: #4a2500; border: 1px solid #fff; border-radius: 12px; padding: 9px 12px; font: 700 13px var(--font); }
+.menu-tools .settings-box { align-items: start; }        /* the cell with two buttons does not stretch its neighbours */
+.gift-cell { display: grid; gap: 8px; }
+.menu-tools .settings-box .ad-btn.gift, .menu-tools .settings-box .ad-btn.gift:hover, .menu-tools .settings-box .ad-btn.gift.gp-hover { background: linear-gradient(#fff3b0, #ffc21a); color: #4a2500; border-color: #fff; font-weight: 700; }
 .ad-btn.arriving { visibility: hidden; }
 .ad-btn.landed { animation: ad-landed 1.4s ease-out; }
 @keyframes ad-landed { 0% { box-shadow: 0 0 0 0 rgba(255, 215, 90, 1); transform: scale(1.18); } 100% { box-shadow: 0 0 0 26px rgba(255, 215, 90, 0); transform: none; } }

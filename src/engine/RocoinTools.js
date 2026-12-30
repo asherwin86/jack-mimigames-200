@@ -16,6 +16,7 @@ const UNLOCKED = 'rocoinToolsUnlocked';
 const BORROWED = 'xmasInfinite';   // infinite Rocoins that were switched on with the Christmas present, not the password
 
 export const RocoinTools = {
+  onLock: null,   // the menu hangs on here: the Admin button goes back to its place and the Christmas present is full again
   isUnlocked() { return this.knowsPassword() || AdminGift.active(); },
   knowsPassword() { return Settings.get(UNLOCKED, false) === true; },
 
@@ -26,7 +27,7 @@ export const RocoinTools = {
     return ok;
   },
 
-  lock() { Settings.set(UNLOCKED, false); AdminGift.giveBack(); },
+  lock() { Settings.set(UNLOCKED, false); AdminGift.giveBack(); this.onLock?.(); },
 
   /** Gives coins. Returns the new balance, or null if the tools are locked / the amount is no good. */
   give(amount) {

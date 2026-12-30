@@ -6,31 +6,45 @@ import { AdminGift } from '../engine/AdminGift.js';
  * until Christmas is over; after that it is back at the bottom of the list and asks for the password again.
  */
 
-/** Puts the Admin button where it belongs. Returns it. */
+/** Puts the Admin button where it belongs: right below Fade while the present lasts, otherwise at the end of the list. Returns it. */
 export function placeAdminButton(root) {
-  const btn = root.querySelector('.settings-box .ad-btn');
-  if (!btn || !AdminGift.active()) return btn ?? null;
-  const above = root.querySelector('.settings-box [data-cycle="fadeMode"]') ?? root.querySelector('.settings-box [data-setting="compact"]');
-  above?.after(btn);
+  const box = root.querySelector('.settings-box');
+  const btn = box?.querySelector('.ad-btn');
+  if (!btn || AdminGift.active() === btn.classList.contains('gift')) return btn ?? null;
+  if (btn.classList.contains('gift')) {            // admin was locked again
+    btn.classList.remove('gift', 'landed', 'arriving');
+    ({ html: btn.innerHTML, title: btn.title } = btn.plain);
+    box.append(btn);
+    return btn;
+  }
+  btn.plain = { html: btn.innerHTML, title: btn.title };
   btn.classList.add('gift');
   btn.innerHTML = '<span aria-hidden="true">&#127873;</span>Admin';
   btn.title = 'Your Christmas present: the admin console, no password needed until 6 January';
+  // The list is several columns wide, so the two share one cell: that way it really is below it.
+  const above = box.querySelector('[data-cycle="fadeMode"]') ?? box.querySelector('[data-setting="compact"]');
+  let cell = above?.closest('.gift-cell');
+  if (above && !cell) { cell = document.createElement('div'); cell.className = 'gift-cell'; above.replaceWith(cell); cell.append(above); }
+  cell?.append(btn);
   return btn;
 }
 
-/** present: { x, y, ok, text } from the present as it opens, x and y in screen pixels. */
-export function adminArrives(root, present) {
+/** present: { x, y, ok, text } from the present as it opens, x and y in screen pixels. `showMenu` is called when it sets off for Settings, so you see the present open first. */
+export function adminArrives(root, present, showMenu) {
+  document.querySelector('.xmas-admin.no')?.remove();
   const label = document.createElement('div');
   label.className = `xmas-admin${present.ok ? '' : ' no'}`;
   label.setAttribute('role', 'status');
   label.textContent = present.text;
-  label.style.left = `${Math.round(Math.min(innerWidth - 90, Math.max(90, present.x)))}px`;
-  label.style.top = `${Math.round(present.y)}px`;
   document.body.appendChild(label);
+  const half = label.offsetWidth / 2 + 12;       // all of it stays on the screen, however long the words are
+  label.style.left = `${Math.round(Math.min(innerWidth - half, Math.max(half, present.x)))}px`;
+  label.style.top = `${Math.round(present.y)}px`;
   if (!present.ok) { setTimeout(() => label.remove(), 3600); return; }
   setTimeout(() => {
     const box = root.querySelector('.settings-box');
     if (!box) { label.remove(); return; }              // a game was opened meanwhile: the button is there next time
+    showMenu?.();
     box.hidden = false;
     root.querySelector('.settings-btn')?.setAttribute('aria-expanded', 'true');
     const btn = placeAdminButton(root);

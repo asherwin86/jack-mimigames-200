@@ -385,7 +385,7 @@ export function buildBackdrop(size, audio) {
     // handler (not next frame) to count as the gesture that unlocks it.
     if (!unlocked) { unlocked = true; audio.unlock(); }
     const nyan = flock.flyers.find((o) => o.userData.type === 'nyancat');
-    if (!nyan) return;
+    if (!nyan || christmas.secret.held) return;   // held: this press picked up a Christmas tree
     pointer.set(
       (e.clientX / window.innerWidth) * 2 - 1,
       -(e.clientY / window.innerHeight) * 2 + 1,

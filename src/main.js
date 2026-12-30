@@ -225,6 +225,7 @@ function toMenu() {
   menu.secret = engine.idleScene?.christmas?.secret ?? null;
   if (menu.secret) menu.secret.onPresent = (present) => menu.givePresent(present);
 }
+RocoinTools.onLock = () => menu.adminLocked();
 
 function route() {
   const id = location.hash.replace(/^#\/?/, '');

@@ -3,6 +3,19 @@
  *  `only200` marks news that would give prank mode away: the disguised menu leaves it out. */
 export const CHANGELOG = [
   {
+    title: 'The Christmas trees can be moved',
+    detail: 'Pick up a tree in the corner of the menu and put it somewhere else: drag it with the mouse or a finger, or on a controller put the cursor on it and hold A. Did somebody hide something? Only until 6 January, so be quick.',
+  },
+  {
+    only200: true,
+    title: 'Hide the whole menu with H',
+    detail: 'Press H, or Hide menu in Settings, and everything goes away except the world behind it. It stays away however much you move the mouse, until you press H again or click Show menu. The menu also comes back faster after it has faded.',
+  },
+  {
+    title: 'Tidier Settings',
+    detail: 'At Christmas the Holiday colours button was too long and ran into the one next to it. That is fixed, and Host and Admin now look like the other buttons.',
+  },
+  {
     title: 'Corruption works in Firefox, and its logo behaves',
     detail: 'In Firefox the copy of the arcade next to the Corruption panel stayed black, because the browser would not let it look for a controller. It shows up now. The panel also tells you while the copy is starting, and Crash it says so if there is nothing to crash yet. The logo keeps its length while Scramble names is on, and switching that off really puts the names back.',
   },

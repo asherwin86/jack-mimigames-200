@@ -119,8 +119,8 @@ export class Menu {
               <button class="toggle" data-setting="bgBlack" data-default="0" aria-pressed="${Settings.get('bgBlack', false)}">
                 <span class="dot"></span>Black sky
               </button>
-              <button class="toggle" data-setting="seasonal" data-default="1" aria-pressed="${holidayColoursOn(Settings.get('seasonal', true))}">
-                <span class="dot"></span>Holiday colours${itIsChristmas() ? ': on for Christmas' : ''}
+              <button class="toggle" data-setting="seasonal" data-default="1" aria-pressed="${holidayColoursOn(Settings.get('seasonal', true))}"${itIsChristmas() ? ` title="${CHRISTMAS_STAYS}"` : ''}>
+                <span class="dot"></span>Holiday colours${itIsChristmas() ? ' &#127876;' : ''}
               </button>
               ${Disguise.on ? '' : `<button class="toggle" data-setting="planeDrop" data-default="1" aria-pressed="${Settings.get('planeDrop', true)}" title="When the app opens, a plane flies in and drops this menu into place. Switching it on shows it once.">
                 <span class="dot"></span>Plane drop at the start
@@ -134,19 +134,22 @@ export class Menu {
               <button class="toggle" data-setting="compact" data-default="0" aria-pressed="${prefs.compact}">
                 <span class="dot"></span>Compact
               </button>
+              ${Disguise.on ? '' : `<button class="hide-btn set-btn" type="button" title="The whole menu goes away and stays away, so only the world behind it is left. Press H again, or the Show menu button, to bring it back">&#128065; Hide menu <kbd>H</kbd></button>`}
               <button class="toggle" data-cycle="fadeMode" aria-pressed="${fadeMode() !== 'off'}" title="${FADE_HELP}">
                 <span class="dot"></span><span class="cycle-text"><span class="cycle-label">${this._fadeLabel()}</span><small class="cycle-guess"></small></span>
               </button>
-              ${desktopHost() ? `<button class="host-btn" type="button" aria-haspopup="dialog" title="Let phones, tablets and other computers on your Wi-Fi play from this computer">&#128421; Host</button>` : ''}
-              <button class="pc-btn" type="button" title="Play time limits, blocked games and more (needs a parent PIN)">&#128737; Parental controls</button>
-              <button class="pk-btn" type="button" title="Make this device look like 100 Mimi Games while your phone gives it orders">&#127917; Prank mode</button>
-              <button class="ad-btn" type="button" title="Admin console: Rocoins, commands, tools (needs the admin password)">&#128295; Admin</button>
+              ${desktopHost() ? `<button class="host-btn set-btn" type="button" aria-haspopup="dialog" title="Let phones, tablets and other computers on your Wi-Fi play from this computer">&#128421; Host</button>` : ''}
+              <button class="pc-btn set-btn" type="button" title="Play time limits, blocked games and more (needs a parent PIN)">&#128737; Parental controls</button>
+              <button class="pk-btn set-btn" type="button" title="Make this device look like 100 Mimi Games while your phone gives it orders">&#127917; Prank mode</button>
+              <button class="ad-btn set-btn" type="button" title="Admin console: Rocoins, commands, tools (needs the admin password)">&#128295; Admin</button>
             </div>
           </div>
           <div class="chips"></div>
         </div>
         <div class="grid"></div>
-      </div>`;
+      </div>
+      <button class="show-menu" type="button">Show menu <kbd>H</kbd></button>`;
+    this.root.querySelector('.show-menu').onclick = () => this.setHidden(false);
 
     placeAdminButton(this.root);
     this.$grid = this.root.querySelector('.grid');
@@ -192,6 +195,7 @@ export class Menu {
       if (e.target.closest('.pc-btn')) { openParentalPanel(); return; }
       if (e.target.closest('.pk-btn')) { openPrankDialog(); return; }
       if (e.target.closest('.ad-btn')) { openAdminConsole(); return; }
+      if (e.target.closest('.hide-btn')) { this.setHidden(true); return; }
       if (e.target.closest('.surprise-btn')) { this._surprise(); return; }
       const opener = e.target.closest('.settings-btn');
       if (opener) {
@@ -453,13 +457,15 @@ export class Menu {
     const dt = Math.min(0.05, (now - (this._navT ?? now)) / 1000);
     this._navT = now;
     const asleep = this._faded;
+    if (this._hidden && this.input.gpButton(1)) { this.setHidden(false); return; }   // B brings a hidden menu back
     // The controller's cursor on a Christmas tree: hold A and it moves. The faded menu stays away meanwhile, like for the mouse.
     const steer = this.input.usingGamepadPointer;
     const { x, y } = steer ? this._padSpot() : { x: null, y: null };
     const tree = this.secret?.pad(x, y, this.input.gpButton(0)) ?? 0;
-    if (tree === 2) { this._clearHover(); this._gpAHeld = true; return; }
+    if (tree === 2) { this._clearHover(); this._gpAHeld = this._edgeOff = true; return; }
     if (tree && asleep) { this._gpAHeld = this.input.gpButton(0); return; }
     if (this.input.gpButton(0) || this.input.gpButton(12) || this.input.gpButton(13) || Math.abs(this.input.gpAxis(0)) > 0.3 || Math.abs(this.input.gpAxis(1)) > 0.3) this._wake?.();
+    if (Math.abs(this.input.gpAxis(1)) > 0.3) this._edgeOff = false;
     if (!steer) {
       this._scrollWithPad(dt, null);
       this._clearHover(); this._gpAHeld = false; return;
@@ -467,7 +473,7 @@ export class Menu {
 
     const el = document.elementFromPoint(x, y);
     this._setHover(el);
-    this._scrollWithPad(dt, y);
+    this._scrollWithPad(dt, tree || this._edgeOff ? null : y);   // a cursor left low down after moving a tree does not scroll the menu
 
     // Not this.input.gpHit(0): that edge is tracked once per Engine frame,
     // reset by input.endFrame() — which, since Engine's own rAF callback was
@@ -475,7 +481,7 @@ export class Menu {
     // share, clearing the edge before this poll ever sees it "just pressed".
     // A plain held/not-held read, edge-detected locally, sidesteps that.
     const aNow = this.input.gpButton(0);
-    if (aNow && !this._gpAHeld && !asleep) el?.click();   // a real click, wherever the cursor actually is
+    if (aNow && !this._gpAHeld && (!asleep || el?.closest?.('.show-menu'))) el?.click();   // a real click, wherever the cursor actually is
     this._gpAHeld = aNow;
   }
 
@@ -483,7 +489,7 @@ export class Menu {
    *  thing to a real `:hover` a script can drive — CSS :hover only follows
    *  the actual mouse, never something moved by JS. */
   _setHover(el) {
-    const target = el?.closest?.('.tile, .toggle, .chip, .settings-btn, .account-btn, .coins-btn, .install-btn, .host-btn, .bug-btn, .switch-btn, .pc-btn, .ad-btn, .surprise-btn, .try-chip') ?? null;
+    const target = el?.closest?.('.tile, .toggle, .chip, .settings-btn, .account-btn, .coins-btn, .install-btn, .host-btn, .bug-btn, .switch-btn, .pc-btn, .pk-btn, .ad-btn, .hide-btn, .show-menu, .surprise-btn, .try-chip') ?? null;
     if (target === this._hoverEl) return;
     this._hoverEl?.classList.remove('gp-hover');
     this._hoverEl = target;
@@ -541,7 +547,7 @@ export class Menu {
       this._presence.start({ ask }),
       this._idleWatch ? { stop() {} } : watchScreenIdle(({ idle: i }) => {
         this._screenIdle = i;
-        if (!i && this._faded) this._setFaded(false);
+        if (!i && this._faded && !this._hidden && !this.secret?.busy()) this._setFaded(false);
       }, { ask }),
     ]);
     if (run !== this._autoRun || fadeMode() !== 'auto' || !this._wake) {     // switched away (or the menu closed) meanwhile
@@ -572,6 +578,25 @@ export class Menu {
     document.body.classList.toggle('menu-faded', on);
   }
 
+  /**
+   * H, or "Hide menu" in Settings: the whole menu goes away and stays away, however much the mouse moves, until H is pressed again
+   * (or Escape, B on a controller, or the Show menu button, which peeps out when something moves).
+   */
+  setHidden(on) {
+    if (!this._wake || on === !!this._hidden) return;
+    this._hidden = on;
+    document.body.classList.toggle('menu-hidden', on);
+    this._setFaded(on);
+    if (on) this._peep(); else this._wake();
+  }
+
+  _peep() {
+    const btn = this.root.querySelector('.show-menu');
+    btn?.classList.add('peep');
+    clearTimeout(this._peepT);
+    this._peepT = setTimeout(() => btn?.classList.remove('peep'), 2500);
+  }
+
   /** After a while with no input the menu fades out and only the 3D world is left (the "Fade menu when idle"
    *  setting: 1 minute unless you choose otherwise). Any mouse move, click, key, scroll or touch brings it
    *  straight back. In Auto it also fades when the camera no longer sees you looking at the screen. */
@@ -587,7 +612,9 @@ export class Menu {
       if (mode !== 'off' && mode !== 'auto') this._idleT = setTimeout(() => this._setFaded(true), Number(mode) * 1000);
     };
     const wake = (e) => {
-      if (this._faded && this.secret && (this.secret.busy() || (e?.clientX !== undefined && this.secret.touches(e.clientX, e.clientY)))) return;   // moving a Christmas tree
+      // Moving a Christmas tree is not a reason to bring the menu back. A key always is.
+      if (this._faded && e?.type !== 'keydown' && this.secret && (this.secret.busy() || (e?.clientX !== undefined && this.secret.touches(e.clientX, e.clientY)))) return;
+      if (this._hidden) { this._peep(); return; }
       this._lastInput = performance.now();
       if (this._faded && e?.type === 'pointerdown') ignoreNextClick();   // the tap that brings the menu back opens nothing
       if (this._faded) this._setFaded(false);
@@ -596,15 +623,22 @@ export class Menu {
     this._wake = wake;
     this._wakeEvents = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'];
     for (const ev of this._wakeEvents) window.addEventListener(ev, wake, { passive: true });
+    this._hideKey = (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape' && this._hidden) this.setHidden(false);
+      else if (e.code === 'KeyH' && !e.target.closest?.('input, textarea, select, [contenteditable]') && !document.querySelector('.acct-backdrop')) this.setHidden(!this._hidden);
+    };
+    window.addEventListener('keydown', this._hideKey);
 
     // Auto checks twice a second: who is there, and for how long has nobody touched anything?
     this._autoT = setInterval(() => {
-      if (fadeMode() !== 'auto') return;
+      if (fadeMode() !== 'auto' || this._hidden) return;
       const sinceInput = performance.now() - this._lastInput;
       const cam = this._presence?.active ? this._presence : null;
       if (cam) {
         const away = cam.awayFor() >= cam.awayAfter;
-        if (this._faded && !away && !this.secret?.busy()) this._setFaded(false);   // they looked back (and are not moving a Christmas tree)
+        this._backAt = away ? 0 : this._backAt || performance.now();
+        if (this._faded && !away && !this.secret?.busy(this._backAt)) this._setFaded(false);   // they looked back (and are not after a Christmas tree)
         else if (!this._faded && away && sinceInput > 8000) this._setFaded(true);
       } else if (this._idleWatch) {
         if (this._screenIdle && !this._faded) this._setFaded(true);
@@ -618,9 +652,18 @@ export class Menu {
 
   /** The Christmas present behind the left tree opened: "Admin" comes out of it and goes into Settings. */
   givePresent(present) {
-    this._lastInput = performance.now();
-    if (this._faded) this._setFaded(false);
-    adminArrives(this.root, present);
+    adminArrives(this.root, present, () => {
+      this._lastInput = performance.now();
+      this._edgeOff = true;
+      if (this._hidden) this.setHidden(false);
+      if (this._faded) this._setFaded(false);
+    });
+  }
+
+  /** Admin was locked: its button goes back to the end of the list, and the present is full again. */
+  adminLocked() {
+    placeAdminButton(this.root);
+    this.secret?.refill();
   }
 
   _stopIdleFade() {
@@ -630,9 +673,11 @@ export class Menu {
     clearInterval(this._autoT);
     this._autoT = 0;
     if (this._wake) for (const ev of this._wakeEvents) window.removeEventListener(ev, this._wake);
-    this._wake = null;
-    this._faded = false;
-    document.body.classList.remove('menu-faded');
+    if (this._hideKey) window.removeEventListener('keydown', this._hideKey);
+    clearTimeout(this._peepT);
+    this._wake = this._hideKey = null;
+    this._faded = this._hidden = false;
+    document.body.classList.remove('menu-faded', 'menu-hidden');
   }
 
   hide() {

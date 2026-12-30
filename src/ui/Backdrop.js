@@ -58,8 +58,8 @@ export function buildBackdrop(size, audio) {
   const camera = new THREE.PerspectiveCamera(55, size.w / size.h, 0.1, 700);
   camera.position.set(0, 2, 26);
   const christmas = buildChristmas(scene, camera);
-  const showChristmas = (on) => christmas.setVisible(on && isChristmas(new Date(), seasonOverride()));
-  showChristmas(Settings.get('seasonal', true));
+  const showChristmas = () => christmas.setVisible(isChristmas(new Date(), seasonOverride()));   // whatever "Holiday colours" says: it cannot be turned off
+  showChristmas();
 
   // Everything in the world hangs off this group: one flag hides the lot and
   // leaves the orange sky.
@@ -141,7 +141,7 @@ export function buildBackdrop(size, audio) {
   setBlack(Settings.get('bgBlack', false));
   const setMusic = (on) => { musicOn = !!on; };
   setMusic(Settings.get('music', true));
-  const setSeasonal = (on) => { showChristmas(on); theme = null; paintSky(shift); tex.needsUpdate = true; };
+  const setSeasonal = () => { showChristmas(); theme = null; paintSky(shift); tex.needsUpdate = true; };
 
   return { scene, camera, update, dispose, setProps, setBlack, setMusic, setSeasonal, startDrop, christmas, theme: () => theme, world, get drop() { return drop; } };
 }

@@ -2,6 +2,10 @@
  *  menu, under the trailer. Keep entries brief; this isn't a commit log. */
 export const CHANGELOG = [
   {
+    title: 'A plane drops the menu in',
+    detail: 'When you open 200 Mimi Games, an orange plane flies in with the whole menu hanging underneath, lets go, and it comes down on a parachute and lands with a bump. Click or press any key to skip it. To turn it off, press Settings and then Plane drop at the start.',
+  },
+  {
     title: 'Only one arcade open at a time',
     detail: 'In the Windows app, if you open this while 100 or 1000 Mimi Games is open, the open one comes to the front instead. It now does that without leaving a hidden helper program running in the background.',
   },

@@ -3,6 +3,7 @@ import { lights } from '../engine/utils.js';
 import { buildWorld } from './World200.js';
 import { Settings } from '../engine/Settings.js';
 import { buildChristmas, isChristmas } from './Christmas.js';
+import { createPlaneDrop } from './PlaneDrop.js';
 import { MenuTrack } from '../engine/MenuTrack.js';
 import { themeFor, seasonOverride, flashColour } from '../engine/Seasons.js';
 
@@ -74,7 +75,15 @@ export function buildBackdrop(size, audio) {
   const onDown = () => { if (audio && !unlocked) { unlocked = true; audio.unlock(); } };
   window.addEventListener('pointerdown', onDown);
   window.addEventListener('keydown', onDown);
+  let drop = null;
+  /** The start of the arcade: an aeroplane flies in and drops the menu screen into place (see PlaneDrop.js). */
+  const startDrop = (menuEl, input) => {
+    if (drop || !menuEl) return;
+    for (const s of world.scenes) s.flyover?.hold(14);   // one aeroplane at a time
+    drop = createPlaneDrop({ scene, camera, menuEl, audio, input, onDone: () => { drop = null; } });
+  };
   const dispose = () => {
+    drop?.dispose();
     christmas.dispose();
     track.stop();
     world.dispose();
@@ -123,6 +132,7 @@ export function buildBackdrop(size, audio) {
     // props hidden the camera just rests on the plain sky.
     if (props.visible) world.update(dt, t);
     else aimCamera();
+    drop?.update();   // after the camera has been placed: it hangs off it
   };
 
   /** Shows or hides the whole world. Persisted by the menu toggle. */
@@ -133,5 +143,5 @@ export function buildBackdrop(size, audio) {
   setMusic(Settings.get('music', true));
   const setSeasonal = (on) => { showChristmas(on); theme = null; paintSky(shift); tex.needsUpdate = true; };
 
-  return { scene, camera, update, dispose, setProps, setBlack, setMusic, setSeasonal, christmas, theme: () => theme, world };
+  return { scene, camera, update, dispose, setProps, setBlack, setMusic, setSeasonal, startDrop, christmas, theme: () => theme, world, get drop() { return drop; } };
 }

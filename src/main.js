@@ -9,6 +9,7 @@ import { buildBackdrop as buildBackdrop100 } from './ui/Backdrop100.js';
 import { Disguise } from './engine/Disguise.js';
 import { setPrankHooks, pendingHack } from './engine/Prank.js';
 import { showHackedScreen } from './ui/HackedScreen.js';
+import { dropAtStart } from './ui/PlaneDrop.js';
 import { Presence } from './engine/Presence.js';
 import { mountEventCounter } from './ui/EventCounter.js';
 import { armFullscreenOnArrival } from './engine/OtherArcade.js';
@@ -312,3 +313,9 @@ const hack = pendingHack();   // a prank was revealed last time: say who did it
 if (hack) showHackedScreen(hack);
 
 route();
+
+// The start: an aeroplane flies in and drops the menu screen into place (ui/PlaneDrop.js). Only when the arcade opens on the
+// menu, and not behind something that covers it.
+const planeDrop = () => engine.idleScene?.startDrop?.(uiRoot.querySelector('.menu'), engine.input);
+menu.onPlaneDrop = (on) => { if (on) planeDrop(); };   // switching it on in Settings shows it once
+if (!hack && !document.querySelector('.pc-lock') && dropAtStart()) planeDrop();

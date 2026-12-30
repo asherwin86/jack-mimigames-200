@@ -43,6 +43,7 @@ export class Menu {
     this.tag = null;
     this.onSeasonal = null;   // (on) => void: the holiday colours toggle
     this.onProps = null;   // (on) => void, so the backdrop can follow the toggle
+    this.onPlaneDrop = null;   // (on) => void: the plane drop at the start
     this._navRaf = null;
     this._gpAHeld = false;
     this._hoverEl = null;
@@ -115,6 +116,9 @@ export class Menu {
               <button class="toggle" data-setting="seasonal" data-default="1" aria-pressed="${Settings.get('seasonal', true)}">
                 <span class="dot"></span>Holiday colours
               </button>
+              ${Disguise.on ? '' : `<button class="toggle" data-setting="planeDrop" data-default="1" aria-pressed="${Settings.get('planeDrop', true)}" title="When the app opens, a plane flies in and drops this menu into place. Switching it on shows it once.">
+                <span class="dot"></span>Plane drop at the start
+              </button>`}
               <button class="toggle" data-setting="noSpin" data-default="0" aria-pressed="${prefs['no-spin']}">
                 <span class="dot"></span>Stop spinning
               </button>
@@ -265,6 +269,7 @@ export class Menu {
     else if (key === 'music') this.onMusic?.(on);
     else if (key === 'bgBlack') this.onBlackSky?.(on);
     else if (key === 'seasonal') { this.onSeasonal?.(on); const p = this.root.querySelector('.menu-head > p'); if (p) p.innerHTML = this._tagline(on); }
+    else if (key === 'planeDrop') this.onPlaneDrop?.(on);
     else if (key === 'noSpin') menuEl?.classList.toggle('no-spin', on);
     else if (key === 'highContrast') menuEl?.classList.toggle('high-contrast', on);
     else if (key === 'compact') menuEl?.classList.toggle('compact', on);

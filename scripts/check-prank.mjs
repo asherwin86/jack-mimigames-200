@@ -4,7 +4,7 @@ const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe
 const ok = (n, c, x='') => console.log(c ? 'PASS' : 'FAIL', n, x);
 const victim = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 const errs = []; victim.on('pageerror', e => errs.push(String(e)));
-await victim.goto('http://127.0.0.1:1790/');
+await victim.goto('http://127.0.0.1:1790/?drop=off');
 await victim.waitForTimeout(3000);
 const h1 = () => victim.evaluate(() => document.querySelector('h1')?.textContent);
 const tiles = () => victim.evaluate(() => document.querySelectorAll('.tile').length);

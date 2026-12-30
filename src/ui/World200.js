@@ -200,6 +200,8 @@ function makeFlyover(kit, group, { flat, y, zRange, speed = [20, 28], gap = [9, 
   return {
     get active() { return !!active; },
     reset() { if (active) active.root.visible = false; active = null; wait = rand(3, 6); },
+    /** No aeroplane for at least this many seconds. */
+    hold(s) { if (!active) wait = Math.max(wait, s); },
     /** Sends a plane over right now (for tests). */
     force() { if (!active) wait = 0; },
     update(dt, t) {

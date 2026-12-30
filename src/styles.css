@@ -734,3 +734,29 @@ body.xmas .menu::before {
 }
 @keyframes xmas-glow { 50% { filter: brightness(1.5); } }
 @media (prefers-reduced-motion: reduce) { body.xmas .menu::before { animation: none; } }
+
+/* ---------- The start: a plane drops the menu into place (ui/PlaneDrop.js) ---------- */
+/* While it is in the air the menu is a solid, framed screen that cannot be clicked. The frame ends up outside the window. */
+#ui > .menu.dropping {
+  pointer-events: none; background-color: #1d1422; border-radius: 40px;
+  box-shadow: 0 0 0 16px #ff7a1a, 0 0 0 24px #fff1dc, 0 50px 130px 24px rgba(0, 0, 0, .55);
+}
+.menu.dropping, .menu.dropped { will-change: transform; }
+.menu.dropped { transition: opacity 3s ease, background-color .9s ease; }
+.drop-hint {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 45; pointer-events: none;
+  padding: 7px 16px; border-radius: 999px; background: rgba(10, 8, 20, .6); color: #fff; font: 600 12.5px var(--font);
+  white-space: nowrap; opacity: 0; transition: opacity .5s ease;
+}
+.drop-hint.on { opacity: .9; }
+.drop-dust { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.drop-dust i {
+  position: absolute; bottom: calc(var(--s) * -.5); width: var(--s); height: var(--s); margin-left: calc(var(--s) * -.5);
+  border-radius: 50%; background: radial-gradient(circle, rgba(255, 241, 220, .8), rgba(255, 190, 120, .32) 52%, transparent 71%);
+  opacity: 0; animation: drop-puff .95s ease-out both;
+}
+@keyframes drop-puff {
+  0% { opacity: 0; transform: translate(0, 30%) scale(.3); }
+  16% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.35); }
+}

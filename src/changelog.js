@@ -3,6 +3,10 @@
  *  `only200` marks news that would give prank mode away: the disguised menu leaves it out. */
 export const CHANGELOG = [
   {
+    title: 'Buy powers from the menu',
+    detail: 'The powers shop now works on the menu too. Before, every power there was greyed out until you were in a game, even with infinite Rocoins. Buy one on the menu and it switches itself on when you play your next game. If that game cannot use it, it stays saved for another one. Press Cancel to get your Rocoins back.',
+  },
+  {
     only200: true,
     title: 'A plane drops the menu in',
     detail: 'When you open 200 Mimi Games, an orange plane flies in with the whole menu hanging underneath, lets go, and it comes down on a parachute and lands with a bump. Click or press any key to skip it. To turn it off, press Settings and then Plane drop at the start.',

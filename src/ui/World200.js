@@ -73,7 +73,7 @@ const smooth = (k) => { const x = Math.min(1, Math.max(0, k)); return x * x * (3
 /** Everything the scenes share: textures, materials, a few plain shapes. */
 function makeKit() {
   const textures = STYLES.map((s) => signTexture(s));
-  const signMats = textures.map((map) => new THREE.MeshBasicMaterial({ map, fog: false, side: THREE.DoubleSide }));
+  const signMats = textures.map((map) => new THREE.MeshBasicMaterial({ map, fog: false, side: THREE.DoubleSide, alphaTest: 0.5 }));   // the corners are round: nothing outside them
   const solid = new Map();
   const lambert = (color, opts = {}) => {
     const key = `${color}|${opts.emissive ?? ''}`;
@@ -134,11 +134,10 @@ function makeCar(kit, kind, colour) {
  * `flat` lays the banner flat so it reads from above; otherwise it hangs
  * upright for a side-on view. `sideSigns` also paints the name on the fuselage.
  */
-function makePlane(kit, { dir = 1, flat = false, sideSigns = false, style = BANNER_STYLE() } = {}) {
+function makePlane(kit, { dir = 1, flat = false, sideSigns = false, style = BANNER_STYLE(), colour = Math.random() < 0.55 ? ORANGES[(Math.random() * ORANGES.length) | 0] : 0xffffff } = {}) {
   const { mesh, lambert, geos, signMats, extra } = kit;
   const root = new THREE.Group();
   const body = new THREE.Group();
-  const colour = Math.random() < 0.55 ? ORANGES[(Math.random() * ORANGES.length) | 0] : 0xffffff;
   body.add(mesh(geos.box, lambert(colour), [0, 0, 0], [8, 1.5, 1.5]));
   const nose = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.8, 4), lambert(colour));
   nose.rotation.z = -Math.PI / 2; nose.rotation.x = Math.PI / 4;
@@ -181,8 +180,27 @@ function makePlane(kit, { dir = 1, flat = false, sideSigns = false, style = BANN
     pos.needsUpdate = true;
     prop.rotation.x = t * 40;
   };
-  return { root, ripple, dir };
+  return { root, body, ripple, dir };
 }
+
+/** One of these aeroplanes by itself, for the start of the arcade (PlaneDrop.js). It flies towards +x; see BANNER_PLANE for its size. */
+export function bannerPlane() {
+  const kit = makeKit();
+  const plane = makePlane(kit, { sideSigns: true, style: 0, colour: ORANGES[0] });
+  for (const m of kit.solid.values()) m.emissive.copy(m.color).multiplyScalar(0.5);   // you see the side that is in the shade, from close by
+  return {
+    ...plane,
+    dispose() {
+      kit.textures.forEach((x) => x.dispose());
+      Object.values(kit.geos).forEach((g) => g.dispose());
+      kit.extra.forEach((g) => g.dispose?.());
+      kit.signMats.forEach((m) => m.dispose());
+      kit.solid.forEach((m) => m.dispose());
+    },
+  };
+}
+/** Its measurements, from the middle of the aeroplane: to the nose, to the tail, down to its belly, and back to the end of the banner. */
+export const BANNER_PLANE = { nose: 6.1, tail: 4.45, belly: 0.75, end: 36, bannerUp: 3.13 };
 
 /** A plane with its banner that crosses the view every now and then. */
 function makeFlyover(kit, group, { flat, y, zRange, speed = [20, 28], gap = [9, 15], scale = 1.3 }) {
@@ -670,6 +688,7 @@ export function buildWorld(parent, camera) {
 
   const place = (t) => {
     scenes[idx].aim(camera, t);
+    world.guide?.(camera);
     camera.updateMatrixWorld();
     camera.getWorldDirection(forward);
     veil.position.copy(camera.position).addScaledVector(forward, 0.6);
@@ -679,10 +698,13 @@ export function buildWorld(parent, camera) {
   /** Where in the cycle we are: fading up into a place, showing it, or fading out of it. */
   const update = (dt, t) => {
     clock += dt;
-    if (phase === 'in') {
+    if (world.curtain !== null) {          // the start of the arcade fades it up in its own time
+      phase = 'show'; clock = 0; veilMat.opacity = world.curtain;
+    } else if (phase === 'in') {
       veilMat.opacity = 1 - smooth(clock / FADE_SECONDS);
       if (clock >= FADE_SECONDS) { phase = 'show'; clock = 0; veilMat.opacity = 0; }
     } else if (phase === 'show') {
+      veilMat.opacity = Math.max(0, veilMat.opacity - dt * 1.5);
       if (clock >= SHOW_SECONDS) { phase = 'out'; clock = 0; }
     } else {
       veilMat.opacity = smooth(clock / FADE_SECONDS);
@@ -719,12 +741,15 @@ export function buildWorld(parent, camera) {
     phase = 'in'; clock = 0; veilMat.opacity = 1;
   };
 
-  place(0);
-  return {
+  const world = {
+    guide: null,        // (camera) => void: may move the camera after a scene has placed it (Opening.js)
+    curtain: null,      // how dark it is, 0 to 1, while that decides; null: the world fades by itself
     group: root, update, dispose, goTo, scenes,
     get scene() { return idx; },
     get phase() { return phase; },
     get fade() { return veilMat.opacity; },
     count: { scenes: scenes.length, traffic: scenes[0].count, boats: scenes[1].count },
   };
+  place(0);
+  return world;
 }

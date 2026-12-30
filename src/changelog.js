@@ -3,6 +3,11 @@
  *  `only200` marks news that would give prank mode away: the disguised menu leaves it out. */
 export const CHANGELOG = [
   {
+    only200: true,
+    title: 'A plane drops the menu in',
+    detail: 'When you open 200 Mimi Games you start at the bottom, in the middle of the road. You look up at a real blue sky with clouds, then normal again, and one of the banner planes flies by with the whole menu hanging underneath. It lets go, the menu comes down on a parachute, and when it lands it gets a good shake. Click or press any key to skip it. To turn it off, press Settings and then Plane drop at the start.',
+  },
+  {
     title: 'The Christmas trees can be moved',
     detail: 'Pick up a tree in the corner of the menu and put it somewhere else: drag it with the mouse or a finger, or on a controller put the cursor on it and hold A. Did somebody hide something? Only until 6 January, so be quick.',
   },
@@ -26,11 +31,6 @@ export const CHANGELOG = [
   {
     title: 'Buy powers from the menu',
     detail: 'The powers shop now works on the menu too. Before, every power there was greyed out until you were in a game, even with infinite Rocoins. Buy one on the menu and it switches itself on when you play your next game. If that game cannot use it, it stays saved for another one. Press Cancel to get your Rocoins back.',
-  },
-  {
-    only200: true,
-    title: 'A plane drops the menu in',
-    detail: 'When you open 200 Mimi Games, an orange plane flies in with the whole menu hanging underneath, lets go, and it comes down on a parachute and lands with a bump. Click or press any key to skip it. To turn it off, press Settings and then Plane drop at the start.',
   },
   {
     only200: true,

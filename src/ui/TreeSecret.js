@@ -90,12 +90,13 @@ function buildPresent() {
 }
 
 /**
+ * group: everything of Christmas, to see whether it is showing; stand: where the trees stand, and the present.
  * trees: [left, right], each { holder, home: {x, y}, scale }; dist: how far in front of the camera they stand; inTree(u, v): is that
  * point, in tree units from the foot of the trunk, on the tree?
  */
-export function createTreeSecret({ group, trees, dist, inTree, view, audio }) {
+export function createTreeSecret({ group, stand = group, trees, dist, inTree, view, audio }) {
   const present = buildPresent();
-  group.add(present.g);
+  stand.add(present.g);
   for (const c of trees) Object.assign(c, { off: { x: 0, y: 0 }, goal: { x: 0, y: 0 }, vy: 0, tilt: 0, hop: false });
   const left = trees[0];
 

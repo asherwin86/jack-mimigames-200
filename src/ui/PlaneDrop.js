@@ -3,10 +3,12 @@ import { Settings } from '../engine/Settings.js';
 import { Disguise } from '../engine/Disguise.js';
 import { startEngines, letGo, chuteOpens, bump } from './planeSounds.js';
 import { ignoreNextClick } from './pressGuard.js';
+import { bannerPlane, BANNER_PLANE } from './World200.js';
 
 /**
- * How 200 Mimi Games starts: an orange aeroplane flies in with the menu screen hanging underneath it, lets go in the
- * middle, and the screen comes down on a parachute, grows to full size and lands with a bump.
+ * How 200 Mimi Games starts: first the camera looks up at a real blue sky and down again (Opening.js). Then an aeroplane, one of those
+ * that fly past in the background with their banner, flies by with the menu screen hanging underneath it, lets go in the middle,
+ * and the screen comes down on a parachute, grows to full size and lands with a bump that shakes the menu and nothing else.
  *
  * The aeroplane, ropes and parachute are real 3D hung off the camera (like the Christmas trees), so they look the same
  * whatever the background behind them is doing. The screen being dropped is the menu itself: its page element is moved and
@@ -16,8 +18,11 @@ import { ignoreNextClick } from './pressGuard.js';
  * It plays when the app opens on the menu (not after a game), and the "Plane drop at the start" setting turns it off.
  */
 
-/** When things happen, in seconds. The first moments are left for the background to fade up. */
-export const TIMES = { enter: 0.7, release: 2.7, chute: 3.2, land: 4.85, end: 5.6 };
+/**
+ * When things happen, in seconds. It fades up in the first `light` seconds; the camera tilts up and down again (`tilt` seconds each);
+ * the aeroplane enters, lets go, the parachute opens, the menu lands and is still.
+ */
+export const TIMES = { light: 0.9, lookUp: 0.45, tilt: 1.35, lookDown: 2.5, enter: 3.3, release: 5.3, chute: 5.8, land: 7.45, end: 8.25 };
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -31,10 +36,12 @@ const hermite = (p0, v0, p1, v1, T, k) => {
 
 /** Sizes for this shape of window. Everything is measured in half-heights of the window: y runs from -1 to 1, x from -aspect to aspect. */
 export function layout(aspect) {
-  const len = Math.min(0.98, aspect * 1.1);                       // the aeroplane, nose to tail
-  const s0 = Math.min(0.36, (len * 0.92) / (2 * aspect));         // how small the screen is while it hangs there
-  const rope = 0.1 * len + 0.02;
-  return { len, s0, rope, y: 0.6, belly: 0.15 * len, away: aspect + len * 0.75, speed: (aspect + len * 0.75) / (TIMES.release - TIMES.enter) };
+  const len = Math.min(0.84, aspect * 0.95);                      // the aeroplane, nose to tail
+  const unit = len / (BANNER_PLANE.nose + BANNER_PLANE.tail);
+  const s0 = Math.min(0.34, (len * 1.12) / (2 * aspect));         // how small the screen is while it hangs there
+  const rope = 0.11 * len + 0.02;
+  const away = aspect + BANNER_PLANE.nose * unit + 0.03;          // just out of sight on the left
+  return { len, unit, s0, rope, y: 0.68, belly: BANNER_PLANE.belly * unit, away, gone: aspect + BANNER_PLANE.end * unit, speed: away / (TIMES.release - TIMES.enter) };
 }
 
 /** Where everything is `t` seconds in. No page and no 3D in here, so it can be checked by itself. */
@@ -49,7 +56,7 @@ export function dropAt(t, aspect) {
     y: L.y + Math.sin(t * 2.6) * 0.014 + (since > 0 ? 0.035 * smooth(since / 0.3) + 0.16 * since * since : 0),
     pitch: Math.sin(t * 2.1) * 0.02 + (since > 0 ? 0.2 * smooth(since / 0.7) : 0),
   };
-  plane.on = t >= T.enter - 0.05 && plane.x < L.away + 0.1;
+  plane.on = t >= T.enter - 0.05 && plane.x < L.gone;        // until the end of its banner has gone past
 
   // Hanging on its ropes: the screen trails a little behind the hook and swings.
   const swing = (at) => -0.07 + Math.sin(at * 3.4) * 0.055;
@@ -90,12 +97,12 @@ export function dropAt(t, aspect) {
     };
   }
 
-  // Down: a bounce or two and it is still.
+  // Down: a bounce or two and a good shake, and it is still.
   const tau = t - T.land;
   const left = t >= T.end ? 0 : Math.exp(-5.5 * tau) * (1 - smooth((tau - 0.45) / (T.end - T.land - 0.45)));
   return {
     ...L, plane, held: false, landed: true, chute: 1,
-    board: { x: 0, y: 0.085 * left * Math.abs(Math.sin((tau * Math.PI) / 0.25)), s: 1, angle: 0.012 * left * Math.sin(tau * 21), on: true },
+    board: { x: 0.034 * left * Math.sin(tau * 52), y: 0.085 * left * Math.abs(Math.sin((tau * Math.PI) / 0.25)), s: 1, angle: 0.017 * left * Math.sin(tau * 41), on: true },
   };
 }
 
@@ -109,89 +116,6 @@ export function dropAtStart() {
 /* ============================================================ the 3D things */
 
 const ORANGE = 0xff7a1a;
-const CREAM = 0xfff1dc;
-const lit = (color, glow = 0.32, more = {}) => new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: glow, ...more });
-
-function nameTexture() {
-  const c = document.createElement('canvas');
-  c.width = 1024; c.height = 224;
-  const g = c.getContext('2d');
-  g.textBaseline = 'middle';
-  g.textAlign = 'center';
-  g.font = '800 168px system-ui, "Segoe UI", Arial, sans-serif';
-  g.fillStyle = '#ffffff';
-  g.fillText('200 Mimi Games', 512, 118, 1000);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
-}
-
-/** A cargo aeroplane, nose towards +x, about 9 long (LENGTH), wing on top so there is room for the hook underneath. */
-const LENGTH = 9;
-function buildAeroplane() {
-  const g = new THREE.Group();
-  const add = (geo, mat, x = 0, y = 0, z = 0, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
-  const orange = lit(ORANGE), cream = lit(CREAM, 0.3), dark = lit(0x222a3a, 0.2), glass = lit(0x2f6fa8, 0.45);
-
-  // Body: a long round tube that narrows to the tail, orange on top and cream underneath.
-  const pts = [[-4.9, 0.12], [-4.6, 0.3], [-3.4, 0.62], [-2, 0.93], [-0.8, 1.02], [2.2, 1.02], [3.1, 0.92], [3.7, 0.68], [4.02, 0.36], [4.1, 0.01]];
-  const skin = new THREE.SplineCurve(pts.map(([x, r]) => new THREE.Vector2(r, x))).getPoints(54);
-  const body = new THREE.LatheGeometry(skin, 56).rotateZ(-Math.PI / 2);
-  const p = body.attributes.position;
-  const colours = new Float32Array(p.count * 3);
-  const top = new THREE.Color(ORANGE), under = new THREE.Color(CREAM), mix = new THREE.Color();
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    p.setY(i, p.getY(i) + (x < -0.8 ? (-0.8 - x) * 0.14 : 0));    // the tail sweeps up
-    mix.copy(p.getY(i) < -0.42 ? under : top);
-    colours.set([mix.r, mix.g, mix.b], i * 3);
-  }
-  body.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-  body.computeVertexNormals();
-  add(body, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x5a2c10, side: THREE.DoubleSide }));
-
-  // Cockpit glass, a row of round windows and the name along both sides.
-  const screen = add(new THREE.SphereGeometry(0.72, 24, 14), glass, 2.98, 0.36, 0);
-  screen.scale.set(0.98, 0.78, 1.22);
-  const name = new THREE.MeshBasicMaterial({ map: nameTexture(), transparent: true, fog: false });
-  for (const side of [1, -1]) {
-    const sign = new THREE.PlaneGeometry(4, 0.875, 1, 8);
-    const q = sign.attributes.position;
-    for (let i = 0; i < q.count; i++) q.setZ(i, Math.sqrt(1.045 ** 2 - (q.getY(i) + 0.06) ** 2));   // follows the curve of the body
-    const m = add(sign, name, 0.25, 0.06, 0);
-    if (side < 0) { m.rotation.y = Math.PI; }
-    for (let i = 0; i < 6; i++) {
-      const w = add(new THREE.SphereGeometry(0.13, 12, 8), glass, -1.6 + i * 0.72, 0.68, side * 0.77);
-      w.scale.z = 0.5;
-    }
-  }
-
-  // Wing with orange tips, two engines and their propellers.
-  add(new THREE.BoxGeometry(1.9, 0.16, 7.6), cream, 0.7, 1.06, 0);
-  for (const side of [1, -1]) add(new THREE.BoxGeometry(1.9, 0.18, 1.1), orange, 0.7, 1.06, side * 4.3);
-  const props = [];
-  const blur = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, fog: false });
-  for (const side of [1, -1]) {
-    add(new THREE.CapsuleGeometry(0.4, 1.5, 6, 16).rotateZ(Math.PI / 2), orange, 1.35, 0.86, side * 2.9);
-    const hub = new THREE.Group();
-    hub.position.set(2.62, 0.86, side * 2.9);
-    add(new THREE.ConeGeometry(0.2, 0.42, 14).rotateZ(-Math.PI / 2), cream, 0.1, 0, 0, hub);
-    for (let i = 0; i < 2; i++) { const b = add(new THREE.BoxGeometry(0.07, 2.3, 0.2), dark, 0, 0, 0, hub); b.rotation.x = (i * Math.PI) / 2; }
-    add(new THREE.CircleGeometry(1.16, 28).rotateY(Math.PI / 2), blur, 0.02, 0, 0, hub);
-    g.add(hub);
-    props.push(hub);
-  }
-
-  // Tail.
-  const fin = new THREE.Shape([[0, 0], [1.6, 0], [0.55, 1.85], [-0.25, 1.85]].map(([x, y]) => new THREE.Vector2(x, y)));
-  add(new THREE.ExtrudeGeometry(fin, { depth: 0.16, bevelEnabled: false }), orange, -4.75, 0.62, -0.08);
-  add(new THREE.BoxGeometry(1.05, 0.12, 4.4), cream, -4.15, 0.78, 0);
-
-  // The hook the screen hangs from.
-  add(new THREE.BoxGeometry(0.9, 0.22, 0.5), dark, 0, -1.08, 0);
-  return { group: g, props };
-}
 
 /** A round canopy in orange and white stripes, 1 across from the middle to the rim, open side down. */
 const GORES = 12;
@@ -233,20 +157,21 @@ const FAR = 24;   // how far in front of the camera it all happens: behind the C
 
 /**
  * Starts the show on `menuEl` (the menu's page element). Call update() once per frame, after the camera has been placed.
- * `input` is the shared controls object, for skipping with a controller; onDone runs once the menu is in place.
+ * `input` is the shared controls object, for skipping with a controller; it waits in the dark until ready() says so; onDone(skipped)
+ * runs once the menu is in place.
  */
-export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone }) {
+export function createPlaneDrop({ scene, camera, menuEl, audio, input, ready = () => true, onDone }) {
   if (!camera.parent) scene.add(camera);
   const rig = new THREE.Group();
   camera.add(rig);
-  const craft = buildAeroplane();
+  const craft = bannerPlane();
   const canopy = buildCanopy();
   const ropeGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
   const ropeMat = new THREE.MeshBasicMaterial({ color: 0xf6ead8, fog: false });
   const ropes = (n) => Array.from({ length: n }, () => { const m = new THREE.Mesh(ropeGeo, ropeMat); rig.add(m); return m; });
   const carry = ropes(2);
   const cords = ropes(8);
-  rig.add(craft.group, canopy);
+  rig.add(craft.root, canopy);
   const parts = [];
   rig.traverse((o) => { o.frustumCulled = false; if (o !== rig) parts.push(o); });
   let warm = 3;                // the first frames draw all of it out of sight, so nothing stutters when it first appears
@@ -258,7 +183,6 @@ export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone })
   let skipFrom = null;         // where the screen was when somebody skipped
   let skipT = 0;
   let engines = null;
-  let shake = 0;
   let landed = false;
   let over = false;
   const said = new Set();
@@ -279,6 +203,7 @@ export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone })
 
   menuEl.classList.add('dropping');
   menuEl.style.visibility = 'hidden';
+  document.body.classList.add('opening');       // nothing but the picture: the counters in the corner wait as well
 
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
@@ -295,12 +220,13 @@ export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone })
     const H = FAR * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));   // one half-height, in 3D units
     const at = (v, x, y, z = 0) => v.set(x * H, y * H, -FAR + z);
     const { board, plane } = d;
-    const size = (d.len * H) / LENGTH;
-    craft.group.visible = plane.on;
-    craft.group.scale.setScalar(size);
-    at(craft.group.position, plane.x, plane.y);
-    craft.group.rotation.set(0.24 + Math.sin(t * 1.7) * 0.03, -0.2 + plane.x * 0.1, plane.pitch, 'YXZ');   // turned a little, so the wings show
-    for (const hub of craft.props) hub.rotation.x = t * 38;
+    // The aeroplane flies a little further off than the rest (and as much bigger), so the parachute opens in front of its banner.
+    const back = (FAR + 3) / FAR;
+    craft.root.visible = plane.on;
+    craft.root.scale.setScalar(d.unit * H * back);
+    at(craft.root.position, plane.x * back, plane.y * back, -3);
+    craft.body.rotation.set(0.26 + Math.sin(t * 1.7) * 0.03, 0, plane.pitch);       // leaning over a little, so the wings show
+    if (plane.on) craft.ripple(t);
 
     // The top corners of the screen, where every rope ends.
     const aspect = camera.aspect;
@@ -311,7 +237,7 @@ export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone })
     carry.forEach((r, i) => {
       r.visible = plane.on && loose < 1;
       if (!r.visible) return;
-      at(a, plane.x, plane.y - d.belly * 0.92);
+      at(a, plane.x * back, (plane.y - d.belly * 0.9) * back, -3);
       onBoard(b, (i ? 1 : -1) * aspect * board.s * 0.96, board.s * 0.98);
       stretch(r, a, b.lerp(a, loose), thick);
     });
@@ -340,11 +266,11 @@ export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone })
     landed = true;
     menuEl.classList.remove('dropping');        // from here on it can be used
     menuEl.classList.add('dropped');            // its solid back fades away
+    document.body.classList.remove('opening');
     hint.remove();
     unlisten();
     setTimeout(() => { dust.remove(); menuEl.classList.remove('dropped'); }, 1500);
     if (quiet) return;
-    shake = 0.5;
     for (let i = 0; i < 18; i++) {
       const puff = document.createElement('i');
       const from = (i + 0.5) / 18;
@@ -358,7 +284,7 @@ export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone })
     if (over) return;
     land(!!skipFrom);
     cleanUp();
-    onDone?.();
+    onDone?.(!!skipFrom);
   };
 
   const cleanUp = () => {
@@ -367,8 +293,10 @@ export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone })
     engines?.stop();
     hint.remove();
     camera.remove(rig);
-    rig.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
+    craft.dispose();
+    for (const o of [canopy, carry[0]]) { o.geometry.dispose(); o.material.dispose(); }
     menuEl.classList.remove('dropping');
+    document.body.classList.remove('opening');
     for (const k of ['transform', 'visibility']) menuEl.style[k] = '';
   };
 
@@ -420,8 +348,8 @@ export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone })
       placeMenu({ x: lerp(skipFrom.x, 0, k), y: lerp(skipFrom.y, 0, k), s: lerp(skipFrom.s, 1, k), angle: lerp(skipFrom.angle, 0, k), on: true });
       return;
     }
-    if (!frozen) clock += dt;
-    if (spent > 10 && !frozen && !landed) { skip(); return; }                  // far too slow here: never keep anyone waiting for the menu
+    if (!frozen && (clock > 0 || ready())) clock += dt;
+    if (spent > TIMES.end + 6 && !frozen && !landed) { skip(); return; }                  // far too slow here: never keep anyone waiting for the menu
     if (input && [0, 1, 2, 3, 9].some((n) => input.gpButton?.(n))) { skip(); return; }
 
     const aspect = camera.aspect;
@@ -432,10 +360,10 @@ export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone })
     placeMenu(d.board);
     hint.classList.toggle('on', clock > 1.1 && !d.landed);
 
-    if (!engines && clock < TIMES.release && clock > TIMES.enter - 0.4 && sound()) engines = startEngines(audio);
+    if (!engines && clock < TIMES.release && clock > TIMES.lookDown - 0.4 && sound()) engines = startEngines(audio);   // you hear it before you see it
     if (engines) {
       const far = d.plane.x / d.away;
-      engines.set(clamp01(1.05 - Math.abs(far)), far, far < 0 ? 1.05 : lerp(1.05, 0.86, smooth(far * 2)));
+      engines.set(1 / (1 + (1.1 * far) ** 2), far, far < 0 ? 1.05 : lerp(1.05, 0.86, smooth(far * 2)));
       if (!d.plane.on && clock > TIMES.release) { engines.stop(); engines = null; }
     }
     once('let go', TIMES.release, () => letGo(audio));
@@ -443,10 +371,6 @@ export function createPlaneDrop({ scene, camera, menuEl, audio, input, onDone })
     once('bump', TIMES.land, () => bump(audio));
 
     if (d.landed) land();
-    if (shake > 0) {                                                          // the bump jolts the world behind it too
-      shake = Math.max(0, shake - dt);
-      camera.position.y += Math.sin(clock * 55) * shake * shake * 2.4;
-    }
     if (clock >= TIMES.end && !d.plane.on) finish();
   };
 

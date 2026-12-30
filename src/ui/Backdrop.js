@@ -4,6 +4,7 @@ import { buildWorld } from './World200.js';
 import { Settings } from '../engine/Settings.js';
 import { buildChristmas, isChristmas } from './Christmas.js';
 import { createPlaneDrop } from './PlaneDrop.js';
+import { createOpening } from './Opening.js';
 import { MenuTrack } from '../engine/MenuTrack.js';
 import { themeFor, seasonOverride, flashColour } from '../engine/Seasons.js';
 
@@ -52,6 +53,7 @@ export function buildBackdrop(size, audio) {
   scene.background = tex;
   const FOG = 0xc9742c;   // a warm haze over the distance
   scene.fog = new THREE.Fog(FOG, 150, 560);
+  const fogColour = new THREE.Color(FOG);   // what it is when nothing special is going on
 
   lights(scene, { sky: 0xffffff, groundCol: 0x2a2340, intensity: 1.05 });
 
@@ -76,14 +78,20 @@ export function buildBackdrop(size, audio) {
   window.addEventListener('pointerdown', onDown);
   window.addEventListener('keydown', onDown);
   let drop = null;
-  /** The start of the arcade: an aeroplane flies in and drops the menu screen into place (see PlaneDrop.js). */
+  let opening = null;
+  world.guide = () => opening?.guide();
+  /** The start of the arcade: a look up at the sky (Opening.js), then an aeroplane drops the menu screen into place (PlaneDrop.js). */
   const startDrop = (menuEl, input) => {
     if (drop || !menuEl) return;
-    for (const s of world.scenes) s.flyover?.hold(14);   // one aeroplane at a time
-    drop = createPlaneDrop({ scene, camera, menuEl, audio, input, onDone: () => { drop = null; } });
+    opening?.dispose();
+    world.goTo(0);
+    for (const s of world.scenes) s.flyover?.hold(20);   // one aeroplane at a time
+    opening = createOpening({ scene, camera, world, sink: christmas.sink, usualFog: () => fogColour });
+    drop = createPlaneDrop({ scene, camera, menuEl, audio, input, ready: () => opening.ready, onDone: (skipped) => { drop = null; if (skipped) opening?.skip(); } });
   };
   const dispose = () => {
     drop?.dispose();
+    opening?.dispose();
     christmas.dispose();
     track.stop();
     world.dispose();
@@ -106,7 +114,8 @@ export function buildBackdrop(size, audio) {
   const setBlack = (on) => {
     blackSky = !!on;
     scene.background = blackSky ? new THREE.Color(0x05060a) : tex;
-    scene.fog.color.setHex(blackSky ? 0x05060a : FOG);
+    fogColour.setHex(blackSky ? 0x05060a : FOG);
+    scene.fog.color.copy(fogColour);
   };
 
   const update = (dt) => {
@@ -130,8 +139,10 @@ export function buildBackdrop(size, audio) {
 
     // The world moves the camera itself (it flies over the scenes); with the
     // props hidden the camera just rests on the plain sky.
+    opening?.update(dt, drop);
     if (props.visible) world.update(dt, t);
-    else aimCamera();
+    else { aimCamera(); opening?.guide(); }
+    if (opening?.over) opening = null;
     drop?.update();   // after the camera has been placed: it hangs off it
     christmas.secret.paused = !!drop;   // the plane first, then you can play with the trees
   };
@@ -144,5 +155,5 @@ export function buildBackdrop(size, audio) {
   setMusic(Settings.get('music', true));
   const setSeasonal = () => { showChristmas(); theme = null; paintSky(shift); tex.needsUpdate = true; };
 
-  return { scene, camera, update, dispose, setProps, setBlack, setMusic, setSeasonal, startDrop, christmas, theme: () => theme, world, get drop() { return drop; } };
+  return { scene, camera, update, dispose, setProps, setBlack, setMusic, setSeasonal, startDrop, christmas, theme: () => theme, world, get drop() { return drop; }, get opening() { return opening; } };
 }

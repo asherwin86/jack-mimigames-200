@@ -94,6 +94,8 @@ export function buildChristmas(scene, camera, audio) {
   if (!camera.parent) scene.add(camera);
   const group = new THREE.Group();
   camera.add(group);
+  const stand = new THREE.Group();   // the trees and what is behind them; the snow falls whichever way the camera looks
+  group.add(stand);
 
   const corners = [-1, 1].map((side) => {
     const holder = new THREE.Group();
@@ -105,7 +107,7 @@ export function buildChristmas(scene, camera, audio) {
       p.rotation.y = 0.3 + i * 0.5;
       holder.add(p);
     });
-    group.add(holder);
+    stand.add(holder);
     return { holder, side, lights, top, home: { x: 0, y: 0 }, scale: 1 };
   });
 
@@ -137,7 +139,7 @@ export function buildChristmas(scene, camera, audio) {
     }
   };
   place();
-  const secret = createTreeSecret({ group, trees: corners, dist: DIST, inTree, view, audio });
+  const secret = createTreeSecret({ group, stand, trees: corners, dist: DIST, inTree, view, audio });
   let aspect = camera.aspect;
   const white = new THREE.Color(0xffffff);
 
@@ -151,6 +153,8 @@ export function buildChristmas(scene, camera, audio) {
     trees: corners.map((c) => c.holder),
     secret,
     setVisible,
+    /** Lowers the trees, as if they stood on the ground while the camera looks up (the start of 200 Mimi Games). */
+    sink(units) { stand.position.y = -units; },
     update(dt, t) {
       if (!group.visible) return;
       if (camera.aspect !== aspect) { aspect = camera.aspect; place(); }

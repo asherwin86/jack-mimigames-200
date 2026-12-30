@@ -1,6 +1,8 @@
-// Checks the flight path of the plane drop at the start (src/ui/PlaneDrop.js) in every shape of window, without a browser:
-// nothing jumps, the screen hangs on its ropes, the aeroplane is out of the way in time, and the menu ends up exactly in place.
+// Checks the start of the arcade without a browser. The aeroplane (src/ui/PlaneDrop.js) in every shape of window: nothing jumps, the
+// screen hangs on its ropes, the aeroplane is out of the way in time, and the menu ends up exactly in place. And the camera
+// (src/ui/Opening.js): from the bottom it looks up at the sky, then normal, and it stays still while the menu shakes.
 import { dropAt, layout, TIMES as T } from '../src/ui/PlaneDrop.js';
+import { lookAt } from '../src/ui/Opening.js';
 
 let failures = 0;
 const check = (label, ok, note = '') => { console.log(`${ok ? '\x1b[32mPASS\x1b[0m' : '\x1b[31mFAIL\x1b[0m'}  ${label}${note ? `  ${note}` : ''}`); if (!ok) failures++; };
@@ -29,7 +31,23 @@ everywhere('it bounces up, never through the floor', (a) => times(T.land, T.end)
 everywhere('it ends exactly in place, straight and full size', (a) => { const b = dropAt(T.end, a).board; return b.x === 0 && b.y === 0 && b.s === 1 && b.angle === 0; });
 everywhere('the aeroplane has left before the menu lands', (a) => !dropAt(T.land, a).plane.on);
 everywhere('every number is a real number', (a) => times(0, T.end + 1).every((t) => { const d = dropAt(t, a); return [d.plane.x, d.plane.y, d.plane.pitch, d.board.x, d.board.y, d.board.s, d.board.angle, d.chute].every(Number.isFinite); }));
-check('the menu can be used within five seconds', T.land < 5, `${T.land} s`);
+check('the menu can be used within eight seconds', T.land < 8, `${T.land} s`);
+everywhere('it shakes when it lands: from side to side and at an angle', (a) => {
+  const swings = (pick) => { let n = 0; let was = 0; for (const t of times(T.land, T.end)) { const v = pick(dropAt(t, a).board); if (Math.abs(v) > 1e-4) { if (was && Math.sign(v) !== was) n++; was = Math.sign(v); } } return n; };
+  return swings((b) => b.x) >= 4 && swings((b) => b.angle) >= 4;
+});
 
-console.log(failures ? `\n${failures} check(s) failed.` : '\nAll plane drop checks passed.');
+// ---- the camera
+const pitches = times(0, T.end).map((t) => lookAt(t).pitch);
+const top = Math.max(...pitches);
+check('the camera starts at the bottom, looking straight ahead', lookAt(0).height < 4 && Math.abs(lookAt(0).pitch) < 3, JSON.stringify(lookAt(0)));
+check('it looks well up into the sky', top > 40 && top < 60, `${top.toFixed(0)} degrees up`);
+check('and holds that for a moment', times(0, T.end).filter((t) => lookAt(t).pitch > top - 2).length / 120 > 0.6);
+check('it looks up and down once, without going back and forth', (() => { const i = pitches.indexOf(top); return pitches.every((p, n) => !n || (n <= i ? p >= pitches[n - 1] - 1e-9 : p <= pitches[n - 1] + 1e-9)); })());
+check('it looks at normal height again well before the menu is dropped', Math.abs(lookAt(T.release - 1).pitch - lookAt(T.end).pitch) < 0.01 && lookAt(T.end).pitch < 12);
+check('there is hardly a menu in view until then', Object.values(SHAPES).every((a) => { const d = dropAt(T.enter, a); return d.board.x + a * d.board.s < -a + 0.02; }));
+check('it stays perfectly still while the menu lands and shakes', times(T.release, T.end).every((t) => JSON.stringify(lookAt(t)) === JSON.stringify(lookAt(T.release))));
+check('it never jerks', times(1 / 120, T.end).every((t) => { const a = lookAt(t - 1 / 120); const b = lookAt(t); return Math.abs(a.pitch - b.pitch) < 0.9 && Math.abs(a.yaw - b.yaw) < 0.2 && Math.abs(a.height - b.height) < 0.05; }));
+
+console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks of the start passed.');
 process.exit(failures ? 1 : 0);

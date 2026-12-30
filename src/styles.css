@@ -751,6 +751,8 @@ body.xmas .menu::before {
   box-shadow: 0 0 0 16px #ff7a1a, 0 0 0 24px #fff1dc, 0 50px 130px 24px rgba(0, 0, 0, .55);
 }
 .menu.dropping, .menu.dropped { will-change: transform; }
+#fps, #event-days { transition: opacity .5s ease; }
+body.opening #fps, body.opening #event-days { opacity: 0; transition: none; }
 .menu.dropped { transition: opacity 3s ease, background-color .9s ease; }
 .drop-hint {
   position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 45; pointer-events: none;

@@ -17,6 +17,7 @@ import { mountParental, notify } from './ui/Parental.js';
 import { isBlocked } from './engine/ParentalState.js';
 import { Settings } from './engine/Settings.js';
 import { Rocoins } from './engine/Rocoins.js';
+import { RocoinTools } from './engine/RocoinTools.js';
 import { runFinished, onEarned, minutesPlayed } from './engine/challenges.js';
 import { createAdmin, notifyEarned } from './ui/AdminPanel.js';
 import { startReady } from './engine/Powers.js';
@@ -219,7 +220,10 @@ function toMenu() {
   currentEntry = null;
   paused = false;
   engine.setIdle(Disguise.on ? buildBackdrop100 : buildBackdrop200);
+  RocoinTools.endOfChristmas();
   menu.show();
+  menu.secret = engine.idleScene?.christmas?.secret ?? null;
+  if (menu.secret) menu.secret.onPresent = (present) => menu.givePresent(present);
 }
 
 function route() {

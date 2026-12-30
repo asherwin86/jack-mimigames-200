@@ -22,6 +22,7 @@ import { findGames, didYouMean, surprise } from '../engine/GameFinder.js';
 import { CHANGELOG } from '../changelog.js';
 import { Presence, watchScreenIdle } from '../engine/Presence.js';
 import { ignoreNextClick } from './pressGuard.js';
+import { placeAdminButton, adminArrives } from './adminPresent.js';
 
 /** While it is, the Christmas look cannot be switched off. */
 const itIsChristmas = () => isChristmas(new Date(), seasonOverride());
@@ -48,6 +49,7 @@ export class Menu {
     this.onSeasonal = null;   // (on) => void: the holiday colours toggle
     this.onProps = null;   // (on) => void, so the backdrop can follow the toggle
     this.onPlaneDrop = null;   // (on) => void: the plane drop at the start
+    this.secret = null;        // the trees in the corners, at Christmas (TreeSecret.js)
     this._navRaf = null;
     this._gpAHeld = false;
     this._hoverEl = null;
@@ -146,6 +148,7 @@ export class Menu {
         <div class="grid"></div>
       </div>`;
 
+    placeAdminButton(this.root);
     this.$grid = this.root.querySelector('.grid');
     const $chips = this.root.querySelector('.chips');
     const $search = this.root.querySelector('input');
@@ -442,20 +445,26 @@ export class Menu {
     if (v) menu.scrollTop += v * 900 * dt;
   }
 
+  /** Where the controller's cursor is, in screen pixels. */
+  _padSpot() { const p = this.input.gpPointer; return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (0.5 - p.y * 0.5) * innerHeight }; }
+
   _pollGamepadNav() {
     const now = performance.now();
     const dt = Math.min(0.05, (now - (this._navT ?? now)) / 1000);
     this._navT = now;
     const asleep = this._faded;
+    // The controller's cursor on a Christmas tree: hold A and it moves. The faded menu stays away meanwhile, like for the mouse.
+    const steer = this.input.usingGamepadPointer;
+    const { x, y } = steer ? this._padSpot() : { x: null, y: null };
+    const tree = this.secret?.pad(x, y, this.input.gpButton(0)) ?? 0;
+    if (tree === 2) { this._clearHover(); this._gpAHeld = true; return; }
+    if (tree && asleep) { this._gpAHeld = this.input.gpButton(0); return; }
     if (this.input.gpButton(0) || this.input.gpButton(12) || this.input.gpButton(13) || Math.abs(this.input.gpAxis(0)) > 0.3 || Math.abs(this.input.gpAxis(1)) > 0.3) this._wake?.();
-    if (!this.input.usingGamepadPointer) {
+    if (!steer) {
       this._scrollWithPad(dt, null);
       this._clearHover(); this._gpAHeld = false; return;
     }
 
-    const p = this.input.gpPointer;
-    const x = (p.x * 0.5 + 0.5) * innerWidth;
-    const y = (1 - (p.y * 0.5 + 0.5)) * innerHeight;
     const el = document.elementFromPoint(x, y);
     this._setHover(el);
     this._scrollWithPad(dt, y);
@@ -578,6 +587,7 @@ export class Menu {
       if (mode !== 'off' && mode !== 'auto') this._idleT = setTimeout(() => this._setFaded(true), Number(mode) * 1000);
     };
     const wake = (e) => {
+      if (this._faded && this.secret && (this.secret.busy() || (e?.clientX !== undefined && this.secret.touches(e.clientX, e.clientY)))) return;   // moving a Christmas tree
       this._lastInput = performance.now();
       if (this._faded && e?.type === 'pointerdown') ignoreNextClick();   // the tap that brings the menu back opens nothing
       if (this._faded) this._setFaded(false);
@@ -594,7 +604,7 @@ export class Menu {
       const cam = this._presence?.active ? this._presence : null;
       if (cam) {
         const away = cam.awayFor() >= cam.awayAfter;
-        if (this._faded && !away) this._setFaded(false);                      // they looked back
+        if (this._faded && !away && !this.secret?.busy()) this._setFaded(false);   // they looked back (and are not moving a Christmas tree)
         else if (!this._faded && away && sinceInput > 8000) this._setFaded(true);
       } else if (this._idleWatch) {
         if (this._screenIdle && !this._faded) this._setFaded(true);
@@ -604,6 +614,13 @@ export class Menu {
     this._faded = false;
     if (fadeMode() === 'auto') this._startAutoSources(false);
     arm();
+  }
+
+  /** The Christmas present behind the left tree opened: "Admin" comes out of it and goes into Settings. */
+  givePresent(present) {
+    this._lastInput = performance.now();
+    if (this._faded) this._setFaded(false);
+    adminArrives(this.root, present);
   }
 
   _stopIdleFade() {

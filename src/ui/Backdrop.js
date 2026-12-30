@@ -57,7 +57,7 @@ export function buildBackdrop(size, audio) {
 
   const camera = new THREE.PerspectiveCamera(55, size.w / size.h, 0.1, 700);
   camera.position.set(0, 2, 26);
-  const christmas = buildChristmas(scene, camera);
+  const christmas = buildChristmas(scene, camera, audio);
   const showChristmas = () => christmas.setVisible(isChristmas(new Date(), seasonOverride()));   // whatever "Holiday colours" says: it cannot be turned off
   showChristmas();
 
@@ -133,6 +133,7 @@ export function buildBackdrop(size, audio) {
     if (props.visible) world.update(dt, t);
     else aimCamera();
     drop?.update();   // after the camera has been placed: it hangs off it
+    christmas.secret.paused = !!drop;   // the plane first, then you can play with the trees
   };
 
   /** Shows or hides the whole world. Persisted by the menu toggle. */

@@ -268,7 +268,7 @@ export function buildBackdrop(size, audio) {
 
   const camera = new THREE.PerspectiveCamera(55, size.w / size.h, 0.1, 300);
   camera.position.set(0, 2, 26);
-  const christmas = buildChristmas(scene, camera);
+  const christmas = buildChristmas(scene, camera, audio);
   const showChristmas = () => christmas.setVisible(isChristmas(new Date(), seasonOverride()));   // whatever "Holiday colours" says: it cannot be turned off
   showChristmas();
 

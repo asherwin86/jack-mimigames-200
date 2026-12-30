@@ -6,6 +6,10 @@ export const CHANGELOG = [
     detail: 'When you open 200 Mimi Games, an orange plane flies in with the whole menu hanging underneath, lets go, and it comes down on a parachute and lands with a bump. Click or press any key to skip it. To turn it off, press Settings and then Plane drop at the start.',
   },
   {
+    title: 'Waking the faded menu opens nothing',
+    detail: 'When the menu has faded away, the first tap or click only brings it back. Before, it could also open whichever game was under your finger.',
+  },
+  {
     title: 'Only one arcade open at a time',
     detail: 'In the Windows app, if you open this while 100 or 1000 Mimi Games is open, the open one comes to the front instead. It now does that without leaving a hidden helper program running in the background.',
   },

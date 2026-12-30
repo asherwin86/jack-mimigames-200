@@ -152,7 +152,7 @@ html, body {
   /* A dark veil over the busy world so the text stays readable; it fades away with the menu. */
   background: linear-gradient(rgba(10,8,20,.62), rgba(10,8,20,.5)); }
 /* Left alone for a minute: the menu fades out and only the 3D world shows. */
-.menu.faded { opacity: 0; pointer-events: none; }
+#ui > .menu.faded { opacity: 0; pointer-events: none; }
 body.menu-faded #fps, body.menu-faded #event-days { opacity: 0; transition: opacity 3s ease; }
 .menu-head { padding: 54px 32px 26px; text-align: center; }
 .menu-head h1 {

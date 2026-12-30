@@ -21,6 +21,7 @@ import { openAdminConsole } from './AdminConsole.js';
 import { findGames, didYouMean, surprise } from '../engine/GameFinder.js';
 import { CHANGELOG } from '../changelog.js';
 import { Presence, watchScreenIdle } from '../engine/Presence.js';
+import { ignoreNextClick } from './pressGuard.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -441,6 +442,7 @@ export class Menu {
     const now = performance.now();
     const dt = Math.min(0.05, (now - (this._navT ?? now)) / 1000);
     this._navT = now;
+    const asleep = this._faded;
     if (this.input.gpButton(0) || this.input.gpButton(12) || this.input.gpButton(13) || Math.abs(this.input.gpAxis(0)) > 0.3 || Math.abs(this.input.gpAxis(1)) > 0.3) this._wake?.();
     if (!this.input.usingGamepadPointer) {
       this._scrollWithPad(dt, null);
@@ -460,7 +462,7 @@ export class Menu {
     // share, clearing the edge before this poll ever sees it "just pressed".
     // A plain held/not-held read, edge-detected locally, sidesteps that.
     const aNow = this.input.gpButton(0);
-    if (aNow && !this._gpAHeld) el?.click();   // a real click, wherever the cursor actually is
+    if (aNow && !this._gpAHeld && !asleep) el?.click();   // a real click, wherever the cursor actually is
     this._gpAHeld = aNow;
   }
 
@@ -570,8 +572,9 @@ export class Menu {
       const mode = fadeMode();
       if (mode !== 'off' && mode !== 'auto') this._idleT = setTimeout(() => this._setFaded(true), Number(mode) * 1000);
     };
-    const wake = () => {
+    const wake = (e) => {
       this._lastInput = performance.now();
+      if (this._faded && e?.type === 'pointerdown') ignoreNextClick();   // the tap that brings the menu back opens nothing
       if (this._faded) this._setFaded(false);
       arm();
     };

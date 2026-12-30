@@ -1,47 +1,77 @@
+import { Attention } from './Attention.js';
+
 /**
  * "Auto" for the menu's fade: works out whether someone is actually there.
  *
  * Two optional sources, each of which needs the person's permission (the
  * browser, or the desktop app, asks and remembers):
  *
- *   - the CAMERA: is someone in front of the screen, and are they facing it?
+ *   - the CAMERA: is someone in front of the screen, and are they looking at it?
  *     A small face model (MediaPipe Face Landmarker, bundled with the app and
- *     run on this computer — nothing is downloaded or sent anywhere) guesses
- *     what it sees: how many people, whether the head is turned or the eyes
- *     are looking off to the side, and a few expressions (smiling, eyes
- *     closed, yawning). If the model cannot load it falls back to the
- *     browser's face detector, then to "is anything moving". The picture is looked at
- *     right here, a few times a second, and thrown away — it is never saved,
- *     shown or sent anywhere, and the camera is switched off again as soon as
- *     Auto is not in use (or a game starts).
+ *     run on this computer: nothing is downloaded or sent anywhere) finds the
+ *     faces and says which way each head is turned; Attention.js decides from
+ *     that whether anybody is looking. If the model cannot load it falls back
+ *     to the browser's face detector, then to "is anything moving". The picture
+ *     is looked at right here, a few times a second, and thrown away: it is
+ *     never saved, shown or sent anywhere, and the camera is switched off again
+ *     as soon as Auto is not in use (or a game starts).
  *   - the SCREEN IDLE state: the system's own "no mouse or keyboard for a
  *     while / screen locked" signal (Idle Detection API).
  *
- * "Looking away" means no face is seen facing the screen: head turned,
- * eyes off to the side, or nobody there. It describes what the person is
- * doing, never who they are (no identifying, no age or gender guesses).
+ * It describes what people are doing, never who they are (no identifying, no
+ * age or gender guesses).
  */
+const EVERY = 400;         // ms between two looks
+const SQUARE = 320;        // pixels: the size of what the model is shown
+const MOTION_GONE = 25000; // movement is a weak sign: give somebody who sits still plenty of time
+
+/**
+ * The square parts of the camera picture to show the model. It only finds a face that fills at least about an eighth of what it is
+ * shown, so in the whole picture it would miss anybody who is not right in front of the camera. `near` covers the picture in big
+ * squares; `far` in squares half that size, for people further away.
+ */
+export function searchSquares(w, h) {
+  const big = Math.min(w, h);
+  const cover = (side, step) => {
+    const along = (len) => { const n = Math.ceil((len - side) / step - 1e-6) + 1; return Array.from({ length: n }, (_, i) => (n === 1 ? 0 : ((len - side) * i) / (n - 1))); };
+    return along(h).flatMap((y) => along(w).map((x) => ({ x, y, side })));
+  };
+  return { near: cover(big, big * 0.5), far: cover(big * 0.5, big * 0.3) };
+}
+
+/** The square around a face that was just seen, with room for it to move. */
+export function squareAround(face, w, h) {
+  const side = Math.min(Math.min(w, h), Math.max(face.size / 0.3, Math.min(w, h) * 0.25));
+  const fit = (mid, len) => Math.min(len - side, Math.max(0, mid - side / 2));
+  return { x: fit(face.x, w), y: fit(face.y, h), side };
+}
+
 export class Presence {
   constructor() {
     this.stream = null;
     this.video = null;
     this.timer = 0;
     this.detector = null;
-    this.method = null;          // 'face' | 'motion'
-    this.lastSeen = 0;
-    this.awayAfter = 5000;       // ms with nobody seen before it counts as away
+    this.method = null;          // 'model' | 'face' | 'motion'
+    this.attention = new Attention();
+    this.landmarker = null;
+    this.guess = '';              // what it sees in plain words, e.g. "One person, looking at the screen"
+    this.onChange = null;         // called when the method or the guess changes
     this._busy = false;
     this._prev = null;
-    this._canvas = null;
-    this.landmarker = null;
-    this.guess = '';              // the model's plain-words guess, e.g. "One person, facing the screen"
-    this.onChange = null;         // called when the method or the guess changes
+    this._small = null;
+    this._shown = null;           // the canvas the model is shown
+    this._at = null;              // where the face was a moment ago
+    this._turn = 0;
   }
 
   get active() { return !!this.stream; }
 
-  /** ms since someone was last seen in front of the camera. */
-  awayFor() { return performance.now() - this.lastSeen; }
+  /** 'here', 'away', 'maybe' or 'blind': see Attention.js. */
+  state() { return this.attention.state(performance.now()); }
+
+  /** The mouse, a key, a finger or a controller was used: somebody is there and looking, so learn what that looks like. */
+  used() { this.attention.used(performance.now()); }
 
   /**
    * Starts the camera. With `ask` the browser's permission prompt may appear
@@ -59,8 +89,9 @@ export class Presence {
     }
     let stream;
     try {
+      // Wide and sharp: small pictures cut the sides off on many cameras, and with them whoever sits there. A few frames a second will do.
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 160 }, height: { ideal: 120 }, facingMode: 'user' },
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 10 }, facingMode: 'user' },
         audio: false,
       });
     } catch (e) {
@@ -73,21 +104,27 @@ export class Presence {
     try { await video.play(); } catch { /* still try; frames may arrive anyway */ }
     this.stream = stream;
     this.video = video;
-    this.lastSeen = performance.now();
 
-    this.method = 'motion';
-    this.awayAfter = 25000;      // motion is a weak signal: give a reader plenty of time
+    this._goBy('motion', { gone: MOTION_GONE });
     if (typeof window !== 'undefined' && 'FaceDetector' in window) {
       try {
         this.detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
-        this.method = 'face';
-        this.awayAfter = 5000;
+        this._goBy('face');
       } catch { this.detector = null; }
     }
     this.guess = 'Starting the camera…';
-    this.timer = setInterval(() => this._look(), 500);
+    this.timer = setInterval(() => this._look(), EVERY);
     this._loadModel();           // upgrades to the face model in a moment; until then it watches for movement
     return 'on';
+  }
+
+  /** From now on it looks in this way, with a fresh start for whoever is there. */
+  _goBy(method, rules) {
+    const used = this.attention.lastUsed;
+    this.method = method;
+    this.attention = new Attention(performance.now(), rules);
+    this.attention.lastUsed = used;
+    this._at = null;
   }
 
   /** Loads the bundled face model. Quietly keeps the simpler methods if it cannot. */
@@ -99,15 +136,15 @@ export class Presence {
       const fileset = await FilesetResolver.forVisionTasks(base.replace(/\/$/, ''));
       const landmarker = await FaceLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: `${base}face_landmarker.task`, delegate: 'CPU' },
-        runningMode: 'VIDEO',
+        runningMode: 'IMAGE',              // every look is at another part of the picture
         numFaces: 3,
+        minFaceDetectionConfidence: 0.4,
         outputFaceBlendshapes: true,
         outputFacialTransformationMatrixes: true,
       });
       if (this._token !== token || !this.stream) { landmarker.close(); return; }   // stopped while loading
       this.landmarker = landmarker;
-      this.method = 'model';
-      this.awayAfter = 3000;
+      this._goBy('model');
       this.guess = 'Looking…';
       this.onChange?.();
     } catch (e) {
@@ -125,7 +162,7 @@ export class Presence {
     this.stream = null;
     this.video = null;
     this.detector = null;
-    this._prev = null;
+    this._prev = this._at = null;
     this._token = null;
     try { this.landmarker?.close(); } catch { /* already closed */ }
     this.landmarker = null;
@@ -142,35 +179,84 @@ export class Presence {
       } else if (this.detector) {
         let faces;
         try { faces = await this.detector.detect(this.video); } catch { faces = null; }
+        if (!this.stream) return;
         if (faces === null) {            // the detector broke: use motion instead
-          this.detector = null; this.method = 'motion'; this.awayAfter = 25000;
-        } else if (faces.length) {
-          this.lastSeen = performance.now();
-        }
-      } else if (this._moved()) {
-        this.lastSeen = performance.now();
+          this.detector = null; this._goBy('motion', { gone: MOTION_GONE });
+        } else this.attention.saw(faces.map(() => ({ yaw: 0, pitch: 0 })), performance.now());
+      } else {
+        this.attention.saw(this._moved() ? [{ yaw: 0, pitch: 0 }] : [], performance.now());
       }
     } finally { this._busy = false; }
   }
 
   /** Runs the face model on the current picture and turns what it sees into a guess. */
   _readModel() {
+    const faces = this._findFaces();
+    if (!faces) return;
+    this.attention.saw(faces, performance.now());
+    const text = describeFaces(faces, this.attention);
+    if (text !== this.guess) { this.guess = text; this.onChange?.(); }
+  }
+
+  /** The faces in the picture. First it looks where one was a moment ago; if nobody there is looking this way, elsewhere too. */
+  _findFaces() {
+    const w = this.video.videoWidth;
+    const h = this.video.videoHeight;
+    if (!w || !h) return null;
+    const { near, far } = searchSquares(w, h);
+    this._gain = this._brighter();
+    const found = [];
+    const look = (square) => {
+      for (const f of this._facesIn(square)) if (!found.some((o) => Math.hypot(o.x - f.x, o.y - f.y) < (o.size + f.size) * 0.4)) found.push(f);
+    };
+    if (this._at) look(squareAround(this._at, w, h));
+    if (!found.some((f) => this.attention.looks(f))) {
+      // A face takes the model several times as long as an empty square, so when there is one the rest is searched more slowly.
+      const n = found.length ? 1 : near.length;
+      for (let i = 0; i < n; i++) look(near[(this._turn + i) % near.length]);
+      for (let i = 0; i < 3; i++) look(far[(this._turn * 3 + i) % far.length]);
+      this._turn++;
+    }
+    const best = (list) => (list.length ? list.reduce((a, b) => (b.size > a.size ? b : a)) : null);
+    this._at = best(found.filter((f) => this.attention.looks(f))) ?? best(found);
+    return found;
+  }
+
+  /** Shows the model one square of the picture; the faces come back in the picture's own pixels. */
+  _facesIn({ x, y, side }) {
+    if (!this._shown) { this._shown = document.createElement('canvas'); this._shown.width = this._shown.height = SQUARE; }
+    const g = this._shown.getContext('2d', { willReadFrequently: true });
+    g.filter = this._gain > 1.1 ? `brightness(${this._gain.toFixed(2)})` : 'none';
     let res;
-    try { res = this.landmarker.detectForVideo(this.video, performance.now()); } catch { return; }
-    const view = describeFaces(res);
-    if (view.facing) this.lastSeen = performance.now();
-    if (view.text !== this.guess) { this.guess = view.text; this.onChange?.(); }
+    try {
+      g.drawImage(this.video, x, y, side, side, 0, 0, SQUARE, SQUARE);
+      res = this.landmarker.detect(this._shown);
+    } catch { return []; }
+    return readFaces(res).map((f) => ({ ...f, x: x + f.x * side, y: y + f.y * side, size: f.size * side }));
+  }
+
+  /** A tiny grey copy of the picture. */
+  _tiny() {
+    const W = 32, H = 24;
+    if (!this._small) { this._small = document.createElement('canvas'); this._small.width = W; this._small.height = H; }
+    const g = this._small.getContext('2d', { willReadFrequently: true });
+    g.drawImage(this.video, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data;
+    const grey = new Float32Array(W * H);
+    for (let i = 0; i < grey.length; i++) grey[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+    return grey;
+  }
+
+  /** How much brighter to make the picture before the model sees it: in a dark room it misses people otherwise. */
+  _brighter() {
+    const grey = this._tiny();
+    const mean = grey.reduce((n, v) => n + v, 0) / grey.length;
+    return Math.min(6, Math.max(1, 85 / Math.max(1, mean)));
   }
 
   /** Has the picture changed since the last look? (mean brightness change over a tiny copy) */
   _moved() {
-    const W = 32, H = 24;
-    if (!this._canvas) { this._canvas = document.createElement('canvas'); this._canvas.width = W; this._canvas.height = H; }
-    const g = this._canvas.getContext('2d', { willReadFrequently: true });
-    g.drawImage(this.video, 0, 0, W, H);
-    const d = g.getImageData(0, 0, W, H).data;
-    const cur = new Float32Array(W * H);
-    for (let i = 0; i < cur.length; i++) cur[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+    const cur = this._tiny();
     const prev = this._prev;
     this._prev = cur;
     if (!prev) return true;
@@ -230,38 +316,36 @@ export function headAngles(m) {
   return { yaw, pitch };
 }
 
-/**
- * Plain-words guess from one model result: { text, facing, people }.
- * `facing` is true when at least one person has their head and eyes on the screen.
- */
-export function describeFaces(res) {
-  const n = res?.faceLandmarks?.length ?? 0;
-  if (!n) return { text: 'Nobody in view', facing: false, people: 0 };
-  let facing = false;
-  let first = null;
-  for (let i = 0; i < n; i++) {
-    const shapes = res.faceBlendshapes?.[i]?.categories ?? [];
+/** The faces in one model result: where (middle and height, as parts of the square it was shown), which way the head is turned, and what it is doing. */
+export function readFaces(res) {
+  return (res?.faceLandmarks ?? []).map((points, i) => {
     const matrix = res.facialTransformationMatrixes?.[i]?.data;
-    const { yaw, pitch } = matrix ? headAngles(matrix) : { yaw: 0, pitch: 0 };
-    // Both eyes pointing the same way sideways (one looks "in", the other "out").
-    const side = (score(shapes, 'eyeLookOutRight') + score(shapes, 'eyeLookInLeft')
-      - score(shapes, 'eyeLookOutLeft') - score(shapes, 'eyeLookInRight')) / 2;
-    const up = (score(shapes, 'eyeLookUpLeft') + score(shapes, 'eyeLookUpRight')) / 2;
-    const headTurned = Math.abs(yaw) > 28;
-    const headTilted = pitch > 30 || pitch < -35;
-    const eyesAside = Math.abs(side) > 0.45 || up > 0.55;
-    const ok = !headTurned && !headTilted && !eyesAside;
-    if (ok) facing = true;
-    if (!first) first = { shapes, headTurned, headTilted, eyesAside, ok };
-  }
-  const who = n === 1 ? 'One person' : `${n} people`;
-  let doing = 'facing the screen';
-  if (!facing) doing = first.headTurned ? 'head turned away' : first.eyesAside ? 'looking off to the side' : 'looking up or down, away from the screen';
+    const shapes = res.faceBlendshapes?.[i]?.categories ?? [];
+    const range = (k) => (points.length ? points.reduce(([lo, hi], p) => [Math.min(lo, p[k]), Math.max(hi, p[k])], [Infinity, -Infinity]) : [0.5, 0.5]);
+    const [x0, x1] = range('x');
+    const [y0, y1] = range('y');
+    return {
+      x: (x0 + x1) / 2,
+      y: (y0 + y1) / 2,
+      size: y1 - y0,
+      ...(matrix ? headAngles(matrix) : { yaw: 0, pitch: 0 }),
+      smiling: (score(shapes, 'mouthSmileLeft') + score(shapes, 'mouthSmileRight')) / 2 > 0.5,
+      eyesClosed: (score(shapes, 'eyeBlinkLeft') + score(shapes, 'eyeBlinkRight')) / 2 > 0.6,
+      mouthOpen: score(shapes, 'jawOpen') > 0.55,
+    };
+  });
+}
+
+/** What it sees, in plain words. */
+export function describeFaces(faces, attention) {
+  const n = faces.length;
+  if (!n) return attention.blind ? 'I cannot see you from here, so I wait a minute' : 'Nobody in view';
+  const here = faces.some((f) => attention.looks(f));
   const extras = [];
-  if (first && n === 1) {
-    if ((score(first.shapes, 'mouthSmileLeft') + score(first.shapes, 'mouthSmileRight')) / 2 > 0.5) extras.push('smiling');
-    if ((score(first.shapes, 'eyeBlinkLeft') + score(first.shapes, 'eyeBlinkRight')) / 2 > 0.6) extras.push('eyes closed');
-    else if (score(first.shapes, 'jawOpen') > 0.55) extras.push('mouth wide open');
+  if (n === 1) {
+    if (faces[0].smiling) extras.push('smiling');
+    if (faces[0].eyesClosed) extras.push('eyes closed');
+    else if (faces[0].mouthOpen) extras.push('mouth wide open');
   }
-  return { text: `${who}, ${doing}${extras.length ? `, ${extras.join(', ')}` : ''}`, facing, people: n };
+  return [`${n === 1 ? 'One person' : `${n} people`}, ${here ? 'looking at the screen' : 'looking away'}`, ...extras].join(', ');
 }

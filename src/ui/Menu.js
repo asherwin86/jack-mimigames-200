@@ -37,7 +37,9 @@ const fadeMode = () => {
   return Settings.get('autoHide', true) === false ? 'off' : '60';   // from before there was a choice
 };
 const FADE_HELP = 'After this long with no mouse, keyboard or touch, the menu fades away and leaves only the 3D world. Move the mouse to bring it back. '
-  + 'Auto looks at what it can (your camera and the screen idle state, if you allow them) and fades the menu when you look away.';
+  + 'Auto looks at what it can (your camera and the screen idle state, if you allow them) and fades the menu when you look away. If the camera cannot see you, it waits a minute instead.';
+/** In Auto the menu stays at least this long (ms) after somebody used it or looked back at it. */
+const AUTO_STAY = 10000;
 
 export class Menu {
   constructor(root, onPlay, input) {
@@ -612,6 +614,7 @@ export class Menu {
       if (mode !== 'off' && mode !== 'auto') this._idleT = setTimeout(() => this._setFaded(true), Number(mode) * 1000);
     };
     const wake = (e) => {
+      this._presence?.used();     // whoever does this is looking at the screen, whatever happens with the menu
       // Moving a Christmas tree is not a reason to bring the menu back. A key always is.
       if (this._faded && e?.type !== 'keydown' && this.secret && (this.secret.busy() || (e?.clientX !== undefined && this.secret.touches(e.clientX, e.clientY)))) return;
       if (this._hidden) { this._peep(); return; }
@@ -630,16 +633,19 @@ export class Menu {
     };
     window.addEventListener('keydown', this._hideKey);
 
-    // Auto checks twice a second: who is there, and for how long has nobody touched anything?
+    // Auto checks twice a second: is anybody looking, and for how long has nobody touched anything?
+    this._shownAt = 0;
     this._autoT = setInterval(() => {
       if (fadeMode() !== 'auto' || this._hidden) return;
-      const sinceInput = performance.now() - this._lastInput;
+      const now = performance.now();
+      const sinceInput = now - this._lastInput;
       const cam = this._presence?.active ? this._presence : null;
       if (cam) {
-        const away = cam.awayFor() >= cam.awayAfter;
-        this._backAt = away ? 0 : this._backAt || performance.now();
-        if (this._faded && !away && !this.secret?.busy(this._backAt)) this._setFaded(false);   // they looked back (and are not after a Christmas tree)
-        else if (!this._faded && away && sinceInput > 8000) this._setFaded(true);
+        const who = cam.state();
+        if (who === 'away') this._backAt = 0; else if (who === 'here') this._backAt ||= now;
+        if (this._faded) {
+          if (who === 'here' && !this.secret?.busy(this._backAt)) { this._shownAt = now; this._setFaded(false); }   // they looked back (and are not after a Christmas tree)
+        } else if (who === 'blind' ? sinceInput >= 60000 : who === 'away' && Math.min(sinceInput, now - this._shownAt) >= AUTO_STAY) this._setFaded(true);
       } else if (this._idleWatch) {
         if (this._screenIdle && !this._faded) this._setFaded(true);
       } else if (sinceInput >= 60000 && !this._faded) this._setFaded(true);   // nothing to look at: a minute, like the default

@@ -8,6 +8,11 @@ export const CHANGELOG = [
     detail: 'When you open 200 Mimi Games you start at the bottom, in the middle of the road. You look up at a real blue sky with clouds, then normal again, and one of the banner planes flies by with the whole menu hanging underneath. It lets go, the menu comes down on a parachute, and when it lands it gets a good shake. Click or press any key to skip it. To turn it off, press Settings and then Plane drop at the start.',
   },
   {
+    only200: true,
+    title: 'Auto fade really sees you now',
+    detail: 'With Fade menu on Auto, the games sometimes went away while you were looking right at them. The camera missed anybody who sat a bit further back or in the corner, and it thought you looked away when the game was on another screen. Now it finds you there too, even in a dark room, and it learns where your screen is while you use the mouse. The menu stays at least ten seconds once it is back, and if the camera cannot see you at all it simply waits a minute.',
+  },
+  {
     title: 'The Christmas trees can be moved',
     detail: 'Pick up a tree in the corner of the menu and put it somewhere else: drag it with the mouse or a finger, or on a controller put the cursor on it and hold A. Did somebody hide something? Only until 6 January, so be quick.',
   },

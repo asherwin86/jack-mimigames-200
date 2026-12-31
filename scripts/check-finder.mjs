@@ -22,7 +22,9 @@ ok(top('chill').slice(0, 3).join() === top('relaxing').slice(0, 3).join(), 'chil
 ok(top('build')[0] === 'blockcraft', 'build finds Blockcraft first');
 ok(top('minecraft')[0] === 'blockcraft', 'minecraft finds Blockcraft first');
 ok(top('kart', 3).every((id) => /kart/.test(id)), 'kart finds the kart games first', top('kart', 3).join());
-ok(top('music')[0] === 'beat-lanes', 'music finds the rhythm game');
+ok(top('music', 2).join() === 'music-pad,beat-lanes', 'music finds the Music Pad and the rhythm game', top('music', 2).join());
+ok(top('rhythm')[0] === 'beat-lanes', 'rhythm finds the rhythm game');
+ok(['chill', 'relaxing', 'calm'].every((q) => top(q, 2).sort().join() === 'aquarium,pet-care'), 'chill, relaxing and calm find the games made for that');
 ok(top('fishing')[0] === 'fishing-pond', 'a game named in the words is first');
 ok(top('fly', 3).some((id) => tagsOf(id).includes('flight')), 'fly finds flying games');
 ok(allTop('sport', 'sport'), 'sport finds sports');

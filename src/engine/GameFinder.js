@@ -14,8 +14,8 @@ const STOP = new Set(('a an the and or of to for with in on at is are be it its 
 
 // word -> [tag or keyword, weight]. A tag is one of the catalogue's tags; a keyword matches the description text.
 const SYN = {
-  relax: [['puzzle', 3], ['memory', 3], ['sandbox', 3], ['timing', 1]], relaxing: [['puzzle', 3], ['memory', 3], ['sandbox', 3], ['timing', 1]],
-  relaxed: [['puzzle', 3], ['memory', 3], ['sandbox', 3]], calm: [['puzzle', 3], ['memory', 3], ['sandbox', 3]], chill: [['puzzle', 3], ['memory', 3], ['sandbox', 3]],
+  relax: [['relaxing', 5], ['puzzle', 3], ['memory', 3], ['sandbox', 3], ['timing', 1]], relaxing: [['relaxing', 5], ['puzzle', 3], ['memory', 3], ['sandbox', 3], ['timing', 1]],
+  relaxed: [['relaxing', 5], ['puzzle', 3], ['memory', 3], ['sandbox', 3]], calm: [['relaxing', 5], ['puzzle', 3], ['memory', 3], ['sandbox', 3]], chill: [['relaxing', 5], ['puzzle', 3], ['memory', 3], ['sandbox', 3]],
   peaceful: [['puzzle', 3], ['sandbox', 3]], easy: [['puzzle', 2], ['memory', 2], ['timing', 2]], gentle: [['puzzle', 3], ['sandbox', 2]],
   think: [['puzzle', 4], ['strategy', 3]], thinking: [['puzzle', 4], ['strategy', 3]], brain: [['puzzle', 4], ['memory', 3], ['strategy', 3]],
   smart: [['puzzle', 3], ['strategy', 3]], logic: [['puzzle', 4]], solve: [['puzzle', 4]], riddle: [['puzzle', 3]],
